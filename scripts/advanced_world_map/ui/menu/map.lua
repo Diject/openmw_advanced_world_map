@@ -557,14 +557,15 @@ end
 
 function menuMeta:setMapWidgetSize(newSize)
     self.mapWidget:setSize(newSize)
+    local yOffset = self.useDefaultHeader and not self.isInActiveMode and not self.isInMinimapMode and
+        (config.data.ui.thickBorders and 4 or 2) or 0
     self.mainLayout.props.size = util.vector2(self:getWidgetWindowWidth() + newSize.x + self.borderSize * 2,
-        newSize.y + self.borderSize * 2)
+        newSize.y + self.borderSize * 2 - yOffset)
     self.mainSize = self.mainLayout.props.size
 
-    local hSize = self.headerLayout.props.size
-    self.headerLayout.props.size = util.vector2(self.mainLayout.props.size.x, hSize.y)
+    self.headerLayout.props.size = util.vector2(self.mainLayout.props.size.x, self.headerFullHeight)
 
-    local size = util.vector2(self.mainSize.x, self.mainSize.y + hSize.y)
+    local size = util.vector2(self.mainSize.x, self.mainSize.y + self.headerFullHeight)
     self.layout.props.size = size
     self.size = size
 
@@ -591,15 +592,23 @@ function menuMeta:setBorders(thick, coverHeader)
     end
 
     self.borderSize = thick and 4 or 2
-    self.headerOffset = coverHeader and self.borderSize or 0
-    self.headerFullHeight = self.headerHeight + 2 + self.headerOffset
-    self.mainSize = util.vector2(self.size.x, self.size.y - self.headerFullHeight)
+    local headerOffset = coverHeader and self.borderSize or 0
+    local headerFullHeight = self.headerHeight + 2 + headerOffset
+    self.mainSize = util.vector2(self.size.x, self.size.y - headerFullHeight)
+
+    if self.useDefaultHeader then
+        local height = headerFullHeight - self.borderSize
+        local headerSize = self.headerLayout.props.size
+        self.headerLayout.content[1].props.size = util.vector2(headerSize.x - self.borderSize * 2, height)
+        self.headerRightPart.props.size = util.vector2(2, height)
+        self.headerLeftPart.props.size = util.vector2(2, height)
+    end
 
     local xOffset = self.useDefaultHeader and self.params.fontSize / 2 or 2
 
     self.headerRightBtnBlock.props.position = util.vector2(-self.closeBtnXOffset, self.headerOffset * 0.5)
     self.widgetActiveHeaderLayout.props.position = util.vector2(self.borderSize + xOffset, self.headerOffset * 0.5)
-    self.mainLayout.props.position = util.vector2(0, self.headerFullHeight)
+    self.mainLayout.props.position = util.vector2(0, headerFullHeight)
 
     local headerContent = self.headerLayout.content
     local headerContentCount = #headerContent
@@ -731,16 +740,19 @@ function menuMeta:updateInteractiveElements(params)
 
     if params.fullMode == true or isMenuMode and params.fullMode == nil then
         self._becameActiveTimestamp = core.getRealTime()
+
+        self.isInMinimapMode = false
+        self.isInActiveMode = true
+
         header.props.visible = true
         header.content[1].props.alpha = config.data.ui.headerBackgroundAlpha / 100
         header.content[2] = self.widgetActiveHeaderLayout
+        self.mainBackground.props.size = nil
         self.mainLayout.content[2].props.visible = true
         self:setBorders(config.data.ui.thickBorders, self.useDefaultHeader)
         self:updateHeaderPosition()
         setupMapwidgetMousePos(self.mapWidget)
 
-        self.isInMinimapMode = false
-        self.isInActiveMode = true
         self.isInCharacterMenuMode = config.data.main.overrideDefault and I.UI.getMode() == "Interface"
         self.layout.layer = "Windows"
 
@@ -767,13 +779,14 @@ function menuMeta:updateInteractiveElements(params)
             return shouldUpdate
         end
 
-        header.content[1].props.alpha = 0
-        header.content[2] = self.widgetInactiveHeaderLayout
-        self.mainLayout.content[2].props.visible = false
-        self:setBorders(false, false)
-
         self.isInCharacterMenuMode = false
         self.isInActiveMode = false
+
+        header.content[1].props.alpha = 0
+        header.content[2] = self.widgetInactiveHeaderLayout
+        self.mainBackground.props.size = util.vector2(0, -self.headerFullHeight)
+        self.mainLayout.content[2].props.visible = false
+        self:setBorders(false, false)
 
         if not params.init and #self.widgetInactiveHeaderLayout.content[1].content == 0 then
             header.props.visible = false
@@ -1026,7 +1039,7 @@ function this.create(params)
     meta.borderSize = config.data.ui.thickBorders and 4 or 2
     meta.headerOffset = meta.useDefaultHeader and meta.borderSize or 0
     meta.headerFullHeight = headerHeight + 2 + meta.headerOffset
-    meta.closeBtnXOffset = meta.useDefaultHeader and meta.borderSize or 4
+    meta.closeBtnXOffset = meta.useDefaultHeader and meta.borderSize + 1 or 4
     local headerSize = util.vector2(meta.size.x, meta.headerFullHeight)
 
     local mainSize = util.vector2(meta.size.x, meta.size.y - meta.headerFullHeight)
@@ -1050,6 +1063,25 @@ function this.create(params)
     menuMeta.activeWidgetId = nil
 
     if meta.useDefaultHeader then
+        meta.headerRightPart = {
+            props = uiUtils.props{
+                size = util.vector2(2, meta.headerFullHeight - meta.borderSize),
+            },
+            userData = {
+                [commonData.widgetPriorityField] = math.huge,
+            },
+            content = ui.content(headerParts.right)
+        }
+        meta.headerLeftPart = {
+            props = uiUtils.props{
+                size = util.vector2(2, meta.headerFullHeight - meta.borderSize),
+            },
+            userData = {
+                [commonData.widgetPriorityField] = -math.huge,
+            },
+            content = ui.content(headerParts.left)
+        }
+
         meta.widgetActiveHeaderLayout = {
             template = {
                 type = ui.TYPE.Container,
@@ -1080,27 +1112,11 @@ function this.create(params)
 
                     },
                     content = ui.content {
-                        {
-                            props = uiUtils.props{
-                                size = util.vector2(2, meta.headerFullHeight),
-                            },
-                            userData = {
-                                [commonData.widgetPriorityField] = math.huge,
-                            },
-                            content = ui.content(headerParts.right)
-                        },
+                        meta.headerRightPart,
                         interval(0, 0),
 
                         interval(meta.params.fontSize * 0.45, 0),
-                        {
-                            props = uiUtils.props{
-                                size = util.vector2(2, meta.headerFullHeight),
-                            },
-                            userData = {
-                                [commonData.widgetPriorityField] = -math.huge,
-                            },
-                            content = ui.content(headerParts.left)
-                        },
+                        meta.headerLeftPart,
                     }
                 }
             },
@@ -1219,7 +1235,7 @@ function this.create(params)
                 props = uiUtils.props{
                     resource = ui.texture{ path = commonData.pinIconPath },
                     alpha = localStorage.data[commonData.pinnedStateFieldId] and 1 or 0.5,
-                    size = util.vector2(meta.headerHeight, meta.headerHeight) * 0.45,
+                    size = util.vector2(meta.headerHeight, meta.headerHeight) * 0.5,
                     color = localStorage.data[commonData.pinnedStateFieldId] and config.data.ui.whiteColor or
                         config.data.ui.defaultColor,
                     anchor = util.vector2(0.5, 0.5),
@@ -1351,7 +1367,7 @@ function this.create(params)
             type = ui.TYPE.Text,
             props = uiUtils.props{
                 text = l10n("X"),
-                textSize = meta.headerHeight,
+                textSize = meta.headerHeight - 2,
                 anchor = util.vector2(0.5, 0.5),
                 autoSize = true,
                 position = util.vector2((meta.headerFullHeight - meta.borderSize) / 2, (meta.headerFullHeight - meta.borderSize) / 2),
@@ -1510,8 +1526,10 @@ function this.create(params)
 
     meta.updateMapWidgetWidth = function (self)
         local widgetWindowWidth = meta:getWidgetWindowWidth()
+        local yOffset = self.useDefaultHeader and not self.isInActiveMode and not self.isInMinimapMode and
+            (config.data.ui.thickBorders and 4 or 2) or 0
         local mapWidgetSize = util.vector2(math.max(1, meta.mainSize.x - widgetWindowWidth - meta.borderSize * 2),
-            meta.mainSize.y - meta.borderSize * 2)
+            meta.mainSize.y - meta.borderSize * 2 - yOffset)
         meta.mapWidget:setSize(mapWidgetSize)
         meta.mapWidget:setLayoutPosition(util.vector2(meta:getWidgetWindowWidth() + meta.borderSize, meta.borderSize))
 
@@ -1522,6 +1540,15 @@ function this.create(params)
         meta.mapWidget.screenPosition = screenPosition + util.vector2(widgetWindowWidth, meta.mainLayout.props.position.y) +
             util.vector2(meta.borderSize, meta.borderSize)
     end
+
+    meta.mainBackground = {
+        type = ui.TYPE.Image,
+        props = uiUtils.props{
+            resource = uiUtils.whiteTexture,
+            relativeSize = util.vector2(1, 1),
+            color = config.data.ui.backgroundColor
+        }
+    }
 
     local mainLayout
     mainLayout = {
@@ -1590,6 +1617,7 @@ function this.create(params)
             meta = meta,
         },
         content = ui.content {
+            meta.mainBackground,
             headerLayout,
             mainLayout,
         }
