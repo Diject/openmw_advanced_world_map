@@ -138,7 +138,7 @@ end
 return {
     interfaceName = "AdvancedWorldMap",
     interface = {
-        version = 26,
+        version = 27,
         isMapDataInitialized = function ()
             return mapDataHandler.isInitialized()
         end,

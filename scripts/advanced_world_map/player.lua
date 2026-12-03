@@ -805,7 +805,7 @@ return {
     interfaceName = "AdvancedWorldMap",
     ---@type AdvancedWorldMap.Interface
     interface = {
-        version = 26,
+        version = 27,
         events = require("scripts.advanced_world_map.eventSys"),
         getConfig = function ()
             return configLib.data
