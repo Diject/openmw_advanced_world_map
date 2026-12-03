@@ -2,13 +2,14 @@ local util = require('openmw.util')
 
 local commonData = require("scripts.advanced_world_map.common")
 local tableLib = require("scripts.advanced_world_map.utils.table")
+local openmwColors = require("scripts.advanced_world_map.ui.defaultColors")
 
 
 local this = {}
 
 ---@class questGuider.config
 this.default = {
-    version = 27,
+    version = 28,
     main = {
         menuKey = "M",
         menuKeyAlt = "C_RightShoulder + C_Back",
@@ -163,7 +164,12 @@ this.default = {
         worldDefaultDarkColor = commonData.defaultDarkColor,
         worldMarkerShadowColor = commonData.backgroundColor,
         worldMarkerShadowLightColor = commonData.backgroundColor,
-        whiteColor = commonData.whiteColor,
+
+        -- colors that are currently used only in the header
+        normalColor = openmwColors.getNormalColor() or commonData.defaultColor,
+        whiteColor = openmwColors.getNormalPressedColor() or commonData.whiteColor,
+        normalBackgroundColor = openmwColors.getBacgroundColor() or commonData.backgroundColor,
+
         backgroundColor = commonData.backgroundColor,
         -- disabledColor = commonData.disabledColor,
         foundMarkerColor = commonData.foundMarkerColor,

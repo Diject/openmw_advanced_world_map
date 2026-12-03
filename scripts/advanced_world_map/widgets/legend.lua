@@ -52,7 +52,7 @@ local function create(menu)
             resource = widgetIcon,
             anchor = util.vector2(0.5, 0.5),
             size = util.vector2(menu.headerHeight - 2, menu.headerHeight - 2),
-            color = config.data.ui.defaultColor,
+            color = config.data.ui.normalColor,
         },
         events = {
             mousePress = async:callback(function(e, layout)
@@ -167,7 +167,7 @@ local function create(menu)
     end
 
     local function onClose()
-        iconLayout.props.color = config.data.ui.defaultColor
+        iconLayout.props.color = config.data.ui.normalColor
     end
 
     menu:addWidget{

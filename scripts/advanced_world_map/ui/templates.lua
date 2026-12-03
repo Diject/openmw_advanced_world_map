@@ -413,7 +413,7 @@ this.roundedBackground = {
                     type = ui.TYPE.Image,
                     props = uiUtils.props{
                         resource = ui.texture{ path = "textures/icons/advanced_world_map/rWhiteRect_left.png" },
-                        color = config.data.ui.backgroundColor,
+                        color = config.data.ui.normalBackgroundColor,
                         alpha = 0.5,
                         size = util.vector2(4, 0),
                         relativeSize = util.vector2(0, 1)
@@ -423,7 +423,7 @@ this.roundedBackground = {
                     type = ui.TYPE.Image,
                     props = uiUtils.props{
                         resource = ui.texture{ path = "textures/icons/advanced_world_map/rWhiteRect_center.png" },
-                        color = config.data.ui.backgroundColor,
+                        color = config.data.ui.normalBackgroundColor,
                         alpha = 0.5,
                         size = util.vector2(-8, 0),
                         relativeSize = util.vector2(1, 1)
@@ -433,7 +433,7 @@ this.roundedBackground = {
                     type = ui.TYPE.Image,
                     props = uiUtils.props{
                         resource = ui.texture{ path = "textures/icons/advanced_world_map/rWhiteRect_right.png" },
-                        color = config.data.ui.backgroundColor,
+                        color = config.data.ui.normalBackgroundColor,
                         alpha = 0.5,
                         size = util.vector2(4, 0),
                         relativeSize = util.vector2(0, 1)

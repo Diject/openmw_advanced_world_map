@@ -132,6 +132,14 @@ local function closeWidget(self, widgetData)
     if not widgetData or not widgetData.params.onClose then return end
     widgetData.params.onClose(self)
     eventSys.triggerEvent(eventSys.EVENT.onWidgetClosed, {menu = self, widgetId = widgetData.params.id})
+
+    -- If Quest Guider doesn't use the new header color, force it to use it
+    if widgetData.params.id == "QuestGuider:Widget" then
+        local layout = widgetData.layout
+        if layout and layout.props and layout.props.color == config.data.ui.defaultColor then
+            layout.props.color = config.data.ui.normalColor
+        end
+    end
 end
 
 ---@return boolean
@@ -244,6 +252,15 @@ function menuMeta:addWidget(params)
 
         if origEvents.mouseMove then origEvents.mouseMove(e, layout) end
     end)
+
+
+    -- If Quest Guider doesn't use the new header color, force it to use it
+    if params.id == "QuestGuider:Widget" then
+        local layout = params.layout
+        if layout and layout.props and layout.props.color == config.data.ui.defaultColor then
+            layout.props.color = config.data.ui.normalColor
+        end
+    end
 
 
     self.widgets[params.id] = {layout = params.layout, params = params}
@@ -1090,7 +1107,7 @@ function this.create(params)
                         type = ui.TYPE.Image,
                         props = uiUtils.props{
                             resource = uiUtils.whiteTexture,
-                            color = config.data.ui.backgroundColor,
+                            color = config.data.ui.normalBackgroundColor,
                             relativeSize = util.vector2(1, 1),
                         }
                     },
@@ -1237,7 +1254,7 @@ function this.create(params)
                     alpha = localStorage.data[commonData.pinnedStateFieldId] and 1 or 0.5,
                     size = util.vector2(meta.headerHeight, meta.headerHeight) * 0.5,
                     color = localStorage.data[commonData.pinnedStateFieldId] and config.data.ui.whiteColor or
-                        config.data.ui.defaultColor,
+                        config.data.ui.normalColor,
                     anchor = util.vector2(0.5, 0.5),
                     position = util.vector2(meta.headerHeight / 2, meta.headerHeight / 2),
                 },
@@ -1305,7 +1322,7 @@ function this.create(params)
             pinBtnLayout.content = ui.content(newVal and pinnedBtnLayout or unpinnedBtnLayout)
         else
             pinBtnLayout.content[1].props.alpha = newVal and 1 or 0.5
-            pinBtnLayout.content[1].props.color = newVal and config.data.ui.whiteColor or config.data.ui.defaultColor
+            pinBtnLayout.content[1].props.color = newVal and config.data.ui.whiteColor or config.data.ui.normalColor
         end
     end
 
@@ -1371,7 +1388,7 @@ function this.create(params)
                 anchor = util.vector2(0.5, 0.5),
                 autoSize = true,
                 position = util.vector2((meta.headerFullHeight - meta.borderSize) / 2, (meta.headerFullHeight - meta.borderSize) / 2),
-                textColor = config.data.ui.backgroundColor,
+                textColor = config.data.ui.normalBackgroundColor,
             },
         }
         closeBtnLayout.content:add(closeTextLayout)
@@ -1414,7 +1431,7 @@ function this.create(params)
             props = uiUtils.props{
                 resource = commonData.whiteTexture,
                 relativeSize = util.vector2(1, 1),
-                color = config.data.ui.backgroundColor,
+                color = config.data.ui.normalBackgroundColor,
             }
         }
     end
@@ -1546,7 +1563,7 @@ function this.create(params)
         props = uiUtils.props{
             resource = uiUtils.whiteTexture,
             relativeSize = util.vector2(1, 1),
-            color = config.data.ui.backgroundColor
+            color = config.data.ui.normalBackgroundColor
         }
     }
 

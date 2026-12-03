@@ -55,7 +55,7 @@ local function menuOpened(menu)
             resource = iconTexture,
                 anchor = util.vector2(0.5, 0.5), -- All elements in the header should be centered
             size = util.vector2(headerHeight - 3, headerHeight - 3),
-            color = config.data.ui.defaultColor,
+            color = config.data.ui.normalColor,
         },
         events = {
             mouseMove = async:callback(function(e, layout)
@@ -89,7 +89,7 @@ local function menuOpened(menu)
         end,
         -- Widget close event
         onClose = function (menu)
-            iconLayout.props.color = config.data.ui.defaultColor
+            iconLayout.props.color = config.data.ui.normalColor
             contextMenu.destroy()
         end,
     }

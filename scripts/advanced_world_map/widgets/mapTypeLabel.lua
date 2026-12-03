@@ -75,7 +75,7 @@ local function create(menu)
             text = isMapTypeWorld(menu.mapWidget) and l10n("Local") or l10n("World"),
             textSize = menu.headerHeight,
             anchor = util.vector2(0.5, 0.5),
-            textColor = config.data.ui.defaultColor,
+            textColor = config.data.ui.normalColor,
         },
     }
     updateLabel(menu.mapWidget)

@@ -280,6 +280,12 @@ if configVersion < config.default.version then
             fasttravelSettingStorage:set("fastTravel.cooldown", 0)
         end
     end
+    if configVersion < 28 then
+        local uiSettingStorage = storage.playerSection(commonData.configUISectionName)
+        if uiSettingStorage:get("ui.whiteColor") then
+            uiSettingStorage:set("ui.whiteColor", nil)
+        end
+    end
 end
 
 
@@ -484,7 +490,7 @@ I.Settings.registerGroup{
         numberSetting{key = "ui.scrollArrowSize", name = "SettingUIScrollBarSize", description = "SettingUIScrollBarSizeDescription", default = config.default.ui.scrollArrowSize, min = 1, max = 100, integer = true},
         numberSetting{key = "ui.mouseScrollAmount", name = "SettingUIMouseScrollAmount", description = "SettingUIMouseScrollAmountDescription", default = config.default.ui.mouseScrollAmount, min = 1, max = 500, integer = true},
         color{key = "ui.defaultColor", name = "SettingUIDefaultColor", description = "SettingUIDefaultColorDescription", default = config.default.ui.defaultColor},
-        color{key = "ui.whiteColor", name = "SettingUIWhiteColor", description = "SettingUIWhiteColorDescription", default = config.default.ui.whiteColor},
+        -- color{key = "ui.whiteColor", name = "SettingUIWhiteColor", description = "SettingUIWhiteColorDescription", default = config.default.ui.whiteColor},
         color{key = "ui.backgroundColor", name = "SettingUIBackgroundColor", description = "SettingUIBackgroundColorDescription", default = config.default.ui.backgroundColor},
         color{key = "ui.markerDefaultColor", name = "SettingUIMarkerDefaultColor", description = "SettingUIMarkerDefaultColorDescription", default = config.default.ui.markerDefaultColor},
         color{key = "ui.defaultDarkColor", name = "SettingUIDefaultDarkColor", description = "SettingUIDefaultDarkColorDescription", default = config.default.ui.defaultDarkColor},

@@ -46,7 +46,7 @@ local function create(menu)
             text = "",
             textSize = menu.headerHeight,
             anchor = util.vector2(0.5, 0.5),
-            textColor = config.data.ui.defaultColor,
+            textColor = config.data.ui.normalColor,
         },
     }
     this.updateLabel(menu)
