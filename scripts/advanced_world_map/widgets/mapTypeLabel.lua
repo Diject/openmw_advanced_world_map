@@ -106,8 +106,10 @@ eventSys.registerHandler(eventSys.EVENT.onMapShown, function (e)
 end)
 
 eventSys.registerHandler(eventSys.EVENT.onQuickMenu, function (e)
+    local mapWidget = e.menu.mapWidget
     table.insert(e.items, {
-        text = e.menu.mapWidget:isInZoomInMode() and l10n("QuickMenuSwitchToWorld") or l10n("QuickMenuSwitchToLocal"),
+        text = (mapWidget.cellId or playerRef.cell.isExterior and mapWidget:isInZoomInMode()) and
+            l10n("QuickMenuSwitchToWorld") or l10n("QuickMenuSwitchToLocal"),
         onClick = function ()
             toggleMap(e.menu)
             e.menu:update()
