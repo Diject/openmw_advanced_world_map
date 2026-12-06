@@ -5,6 +5,7 @@ local core = require("openmw.core")
 local time = require("openmw_aux.time")
 local I = require("openmw.interfaces")
 local UI = I.UI
+local GamepadControls = I.GamepadControls
 local plRef = require("openmw.self")
 local types = require("openmw.types")
 local vfs = require("openmw.vfs")
@@ -61,6 +62,9 @@ this.active = nil
 function this.create(params)
     this.destroy()
     tooltip.destroyLast()
+    if GamepadControls and GamepadControls.isControllerMenusEnabled() then
+        GamepadControls.setGamepadCursorActive(false)
+    end
     if not params then params = {} end
     ---@class advancedWorldMap.widget.notes.editorMenu.params
     params = params
@@ -710,6 +714,7 @@ function this.create(params)
     end
 
     local function clickOnSelected()
+        if GamepadControls and GamepadControls.isGamepadCursorActive() then return end
         local i1, i2 = findSelectedIndex()
         if not i1 then return end
 
