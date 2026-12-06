@@ -20,8 +20,7 @@ local imageSize = 24
 
 local this = {}
 
-this.menu = nil
-this.menuType = nil
+this.menus = {}
 
 local function addPlus(tb)
     table.insert(tb, {
@@ -227,13 +226,12 @@ function this.create(showOpenMenu)
         }
     }
 
-    this.menu = ui.create(layout)
-    this.menuType = "main"
+    this.menus["main"] = ui.create(layout)
 
     realTimer.newTimer(0.25, function ()
-        if this.menu and this.menu.layout then
-            this.menu.layout.props.visible = true
-            this.menu:update()
+        if this.menus["main"] and this.menus["main"].layout then
+            this.menus["main"].layout.props.visible = true
+            this.menus["main"]:update()
         end
     end)
 end
@@ -314,28 +312,32 @@ function this.createNoteEdit(editMode)
         }
     }
 
-    this.menu = ui.create(layout)
-    this.menuType = "note"
+    this.menus["note"] = ui.create(layout)
 
     realTimer.newTimer(0.25, function ()
-        if this.menu and this.menu.layout then
-            this.menu.layout.props.visible = true
-            this.menu:update()
+        if this.menus["note"] and this.menus["note"].layout then
+            this.menus["note"].layout.props.visible = true
+            this.menus["note"]:update()
         end
     end)
 end
 
 
 function this.destroy(tp)
-    if not this.menu then return end
-    if tp and tp ~= this.menuType then return end
-    if not this.menu.layout then
-        this.menu = nil
-        return
+    if tp then
+        local menu = this.menus[tp]
+        if menu and menu.layout then
+            menu:destroy()
+        end
+        this.menus[tp] = nil
+    else
+        for _, menu in pairs(this.menus) do
+            if menu and menu.layout then
+                menu:destroy()
+            end
+        end
+        this.menus = {}
     end
-
-    this.menu:destroy()
-    this.menu = nil
 end
 
 
