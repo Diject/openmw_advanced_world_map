@@ -21,6 +21,7 @@ local menuMode = require("scripts.advanced_world_map.ui.menuMode")
 local northMarker = require("scripts.advanced_world_map.northMarker")
 local markerSelector = require("scripts.advanced_world_map.ui.markerSelector")
 local contextMenu = require("scripts.advanced_world_map.ui.menu.contextMenu")
+local hotkeyLayers = require("scripts.advanced_world_map.input.hotkeyLayers")
 
 local stringLib = require("scripts.advanced_world_map.utils.string")
 local tableLib = require("scripts.advanced_world_map.utils.table")
@@ -2848,7 +2849,11 @@ function this.new(params)
         end),
 
         mousePress = async:callback(function(e, layout)
-            layout.userData.pressed[e.button] = true
+            if not (hotkeyLayers.isActive(commonData.hotkeyLayerQuickMenu) or
+                    hotkeyLayers.isActive(commonData.hotkeyLayerContextMenu)) then
+                layout.userData.pressed[e.button] = true
+            end
+
             if e.button == 1 then
                 layout.userData.movedDistance = 0
             end
