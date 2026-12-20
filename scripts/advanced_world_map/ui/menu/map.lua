@@ -1817,6 +1817,7 @@ function this.create(params)
                         else
                             meta.mapWidget:setZoom(zoom)
                         end
+                        meta.mapWidget._gamepadZoom = true
                     end
 
                     if hasAxisInput or hasTriggerInput then
@@ -2111,6 +2112,36 @@ eventSys.registerHandler(eventSys.EVENT.onZoomed, function (e)
             saveZoom(mWidget)
             menu.userData.saveZoomTimer = nil
         end)
+    end
+end, 10000)
+
+
+-- bring zoom closer to the map-type threshold
+eventSys.registerHandler(eventSys.EVENT.onZoom, function (e)
+    if e.gamepad then return end
+
+    local mWidget = e.mapWidget
+    if mWidget.cellId then return end
+
+    local oldZoom = mWidget.zoom
+    local newZoom = e.zoom
+    if oldZoom == newZoom then return end
+
+    local zoomMul = config.data.main.zoomingMul;
+    local thr = mWidget:getZoomModeThreshold()
+    local thrMin = thr / zoomMul
+    local thrMax = thr * zoomMul
+    thrMin = thr - (thr - thrMin) / 2
+    thrMax = thr + (thrMax - thr) / 2
+
+    if oldZoom > newZoom then
+        if oldZoom >= thr and newZoom < thr and newZoom > thrMin and newZoom < thrMax then
+            e.zoom = thr * 1.02
+        end
+    else
+        if oldZoom < thr and newZoom >= thr and newZoom > thrMin and newZoom < thrMax then
+            e.zoom = thr * 1.02
+        end
     end
 end, 10000)
 

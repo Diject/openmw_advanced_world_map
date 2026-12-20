@@ -530,7 +530,9 @@ end
 
 ---@param self advancedWorldMap.ui.mapWidgetMeta
 local function setZoom(self, zoom, relativePos, force, skipRounding)
-    local eventData = {mapWidget = self, zoom = zoom}
+    local gamepadZoom = self._gamepadZoom
+    self._gamepadZoom = false
+    local eventData = {mapWidget = self, zoom = zoom, gamepad = gamepadZoom}
     if eventSys.triggerEvent(eventSys.EVENT.onZoom, eventData) then
         return
     end
@@ -594,7 +596,7 @@ local function setZoom(self, zoom, relativePos, force, skipRounding)
     self:updateMarkersScale()
 
     if oldZoom ~= zoom then
-        eventSys.triggerEvent(eventSys.EVENT.onZoomed, {mapWidget = self, zoom = zoom})
+        eventSys.triggerEvent(eventSys.EVENT.onZoomed, {mapWidget = self, zoom = zoom, gamepad = gamepadZoom})
     end
     tooltip.destroyLast()
 end
@@ -2565,6 +2567,7 @@ function this.new(params)
     meta.zoom = params.zoom or 1
     meta.maxZoom = meta.zoom
     meta.minZoom = meta.zoom
+    meta._gamepadZoom = false
 
     meta.inActiveMode = true
 
