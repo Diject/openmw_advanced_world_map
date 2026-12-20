@@ -26,6 +26,7 @@ local mapData = require("scripts.advanced_world_map.mapDataHandler")
 ---@field gridY {min : integer, max : integer}
 ---@field bColor number[]?
 ---@field textures table<string, number>?
+---@field ext string?
 
 ---@class advancedWorldMap.localCellInfo
 ---@field mX integer?
@@ -79,6 +80,16 @@ this.worldTextureCache = {}
 
 ---@type table<string, advancedWorldMap.localCellInfo|advancedWorldMap.localCellInfoV2>
 this.localCellInfo = {}
+
+this.localTextureExtension = ".png"
+
+local ss, err = pcall(function ()
+    if vfs.fileExists(commonData.localMapTexturesDir.."tInfo.yaml") then
+        local tInfo = markup.loadYaml(commonData.localMapTexturesDir.."tInfo.yaml")
+        this.localTextureExtension = tInfo.ext
+    end
+end)
+if not ss then print(err) end
 
 
 ---@return string?
@@ -269,21 +280,14 @@ function this.getLocalMapTexture(gridX, gridY)
     local eventData = {gridX = gridX, gridY = gridY, path = string.format("%s%s", commonData.localMapTexturesDir, id)}
     eventSys.triggerEvent(eventSys.EVENT.onWorldMapLocalTextureGet, eventData)
 
-    local path = eventData.path
-    local pathPng = path..".png"
-    local pathTga = path..".tga"
+    local path = eventData.path..this.localTextureExtension
 
-    local foundPath
-    if vfs.fileExists(pathPng) then
-        foundPath = pathPng
-    elseif vfs.fileExists(pathTga) then
-        foundPath = pathTga
-    else
+    if not vfs.fileExists(path) then
         this.localMapTextureCache[id] = true
         return
     end
 
-    local texture = ui.texture{ path = foundPath }
+    local texture = ui.texture{ path = path }
     this.localMapTextureCache[id] = texture
 
     return texture
@@ -337,7 +341,7 @@ function this.getLocalCellMapTextures(cellId)
     local res = {}
 
     if cellInfo.v == 2 then
-        local path = string.format("%s%s.png", commonData.localMapTexturesDir, cellId:gsub(":", ""))
+        local path = string.format("%s%s%s", commonData.localMapTexturesDir, cellId:gsub(":", ""), this.localTextureExtension)
 
         if vfs.fileExists(path) then
             local texture = ui.texture{ path = path }
@@ -348,15 +352,11 @@ function this.getLocalCellMapTextures(cellId)
         for y = 1, cellInfo.height do
             local arr = {}
             for x = 1, cellInfo.width do
-                local path = string.format("%s%s [%d,%d]", commonData.localMapTexturesDir, cellId:gsub(":", ""), x - 1, y - 1)
-                local pathPng = path..".png"
-                local pathTga = path..".tga"
+                local path = string.format("%s%s [%d,%d]%s", commonData.localMapTexturesDir, cellId:gsub(":", ""), x - 1, y - 1,
+                    this.localTextureExtension)
 
-                local foundPath = vfs.fileExists(pathPng) and pathPng or
-                    vfs.fileExists(pathTga) and pathTga or nil
-
-                if foundPath then
-                    local texture = ui.texture{ path = foundPath }
+                if vfs.fileExists(path) then
+                    local texture = ui.texture{ path = path }
                     arr[x] = texture
                 end
             end
@@ -403,12 +403,13 @@ end
 
 
 local function getV2TexturePath(mapInfo, dir, x, y)
-    local fName = ("(%d,%d).png"):format(x, y)
+    local fName = ("(%d,%d)"):format(x, y)
+    local fNameExt = fName..(mapInfo.ext or ".png")
     local path
-    if mapInfo.textures and not mapInfo.textures[fName] then
+    if mapInfo.textures and not mapInfo.textures[fNameExt] then
         path = ""
     else
-        path = dir..fName
+        path = dir..fNameExt
     end
     return path, fName
 end
@@ -456,7 +457,7 @@ end
 
 
 function this.isWorldMapTextureV2InCache(x, y)
-    return this.worldTextureCache[string.format("(%d,%d).png", x, y)] ~= nil
+    return this.worldTextureCache[string.format("(%d,%d)", x, y)] ~= nil
 end
 
 
@@ -496,7 +497,7 @@ function this.getTilemapRowTextures(sGrX, eGrX, grY)
         if type(path) ~= "boolean" then
             if not path then
                 if this.tilemapAltDir then
-                    path = ("%s(%d,%d).png"):format(this.tilemapAltDir, i, yTile)
+                    path = ("%s(%d,%d)%s"):format(this.tilemapAltDir, i, yTile, this.tilemapInfo.ext or ".png")
                     if not vfs.fileExists(path) then
                         path = nil
                     else
