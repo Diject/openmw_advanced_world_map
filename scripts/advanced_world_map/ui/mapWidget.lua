@@ -70,10 +70,11 @@ this.layerId = {
     fog = 4,
     region = 5,
     name = 6,
-    nonInteractive = 7,
-    transport = 8,
-    player = 9,
-    marker = 10,
+    place = 7,
+    nonInteractive = 8,
+    transport = 9,
+    player = 10,
+    marker = 11,
 }
 
 
@@ -2731,6 +2732,18 @@ function this.new(params)
             },
         },
         -- for city names
+        {
+            type = ui.TYPE.Widget,
+            props = uiUtils.props{
+                position = util.vector2(0, 0),
+                relativeSize = util.vector2(1, 1),
+            },
+            userData = {},
+            content = ui.content {
+
+            },
+        },
+        -- for local place names
         {
             type = ui.TYPE.Widget,
             props = uiUtils.props{

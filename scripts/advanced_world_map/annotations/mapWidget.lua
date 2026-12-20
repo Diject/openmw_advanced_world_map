@@ -5,6 +5,7 @@
 ---@field map integer Base map layer (ground textures)
 ---@field region integer Region labels layer
 ---@field name integer Location name labels layer
+---@field place integer Local location name labels layer
 ---@field player integer Player marker layer
 ---@field nonInteractive integer Non-interactive markers layer
 ---@field marker integer Interactive markers layer

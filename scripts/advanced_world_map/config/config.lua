@@ -83,6 +83,7 @@ this.default = {
         visibility = {
             regions = true,
             cities = true,
+            places = true,
             playerMarker = true,
             labels = true,
             markers = true,

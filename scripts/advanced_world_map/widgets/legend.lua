@@ -87,6 +87,7 @@ local function create(menu)
     menu.centerOnPlayer = config.data.main.centerOnPlayer
     menu.mapWidget:setLayerVisibility(menu.mapWidget.LAYER.region, config.data.legend.visibility.regions)
     menu.mapWidget:setLayerVisibility(menu.mapWidget.LAYER.name, config.data.legend.visibility.cities)
+    menu.mapWidget:setLayerVisibility(menu.mapWidget.LAYER.place, config.data.legend.visibility.places)
     menu.mapWidget:setLayerVisibility(menu.mapWidget.LAYER.player, config.data.legend.visibility.playerMarker)
     menu.mapWidget:setLayerVisibility(menu.mapWidget.LAYER.nonInteractive, config.data.legend.visibility.labels)
     menu.mapWidget:setLayerVisibility(menu.mapWidget.LAYER.marker, config.data.legend.visibility.markers)
@@ -428,6 +429,23 @@ eventSys.registerHandler(eventSys.EVENT.onLegendWidgetCreate, function (e)
         end
     }
 
+    local placesLayerCB = checkBox{
+        updateFunc = menu.update,
+        text = l10n("Places"),
+        textSize = config.data.ui.fontSize,
+        anchor = util.vector2(0, 0.5),
+        position = util.vector2(config.data.ui.fontSize, config.data.ui.fontSize * 0.75),
+        checked = config.data.legend.visibility.places,
+        getScrollBoxMeta = function ()
+            return e.scrollBox
+        end,
+        event = function (checked, layout)
+            config.setValue("legend.visibility.places", checked)
+            menu.mapWidget:setLayerVisibility(menu.mapWidget.LAYER.place, checked)
+            menu:update()
+        end
+    }
+
     local playerLayerCB = checkBox{
         updateFunc = menu.update,
         text = l10n("PlayerMarker"),
@@ -494,6 +512,7 @@ eventSys.registerHandler(eventSys.EVENT.onLegendWidgetCreate, function (e)
             addVPadding(markerLayerCB),
             addVPadding(labelLayerCB),
             addVPadding(playerLayerCB),
+            addVPadding(placesLayerCB),
             addVPadding(citiesLayerCB),
             addVPadding(regionsLayerCB),
             addVPadding(transportLayerCB),
@@ -516,6 +535,7 @@ eventSys.registerHandler(eventSys.EVENT.onMapShown, function (e)
     e.mapWidget:setLayerVisibility(e.mapWidget.LAYER.transport, config.data.legend.visibility.transport)
     e.mapWidget:setLayerVisibility(e.mapWidget.LAYER.region, config.data.legend.visibility.regions)
     e.mapWidget:setLayerVisibility(e.mapWidget.LAYER.name, config.data.legend.visibility.cities)
+    e.mapWidget:setLayerVisibility(e.mapWidget.LAYER.place, config.data.legend.visibility.places)
     e.mapWidget:setLayerVisibility(e.mapWidget.LAYER.player, config.data.legend.visibility.playerMarker)
     e.mapWidget:setLayerVisibility(e.mapWidget.LAYER.nonInteractive, config.data.legend.visibility.labels)
     e.mapWidget:setLayerVisibility(e.mapWidget.LAYER.marker, config.data.legend.visibility.markers)

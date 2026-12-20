@@ -772,7 +772,7 @@ local function createMarkers(widget, cellId, allowedCells, region)
         local ungrouped = {}
 
         -- create a population map to group entrances by their grid positions
-        local eps = doGroup and 6.5 * fontInWorldCoords * config.data.ui.textHeightMul or 6144
+        local eps = math.max(2048, doGroup and 6.5 * fontInWorldCoords * config.data.ui.textHeightMul or 6144)
         if isExterior and doGroup then
             local populationMap = {}
 
@@ -1488,7 +1488,7 @@ local function createMarkers(widget, cellId, allowedCells, region)
             local newMarker = widget:createTextMarker{
                 id = "_NGr_"..dt.name,
                 update = true,
-                layerId = widget.LAYER.nonInteractive,
+                layerId = widget.LAYER.place,
                 text = dt.name,
                 anchor = vector05,
                 pos = dt.pos,
