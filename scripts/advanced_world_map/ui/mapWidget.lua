@@ -1684,20 +1684,26 @@ function mapWidgetMeta:placeGroundTextures(region, eRect, force)
                 ),
                 true
             )
-            local tileHeight = util.round(cellTileFullHeight)
-            local tileSize = util.vector2(tileHeight, tileHeight)
-            for y = 1, self.localCellInfo.height do
-                for x = 1, self.localCellInfo.width do
-                    local texture = (self.mapTexture[y] or {})[x]
+            startingPos = util.vector2(math.floor(startingPos.x), math.floor(startingPos.y))
+
+            for y = 0, self.localCellInfo.height - 1 do
+                for x = 0, self.localCellInfo.width - 1 do
+                    local texture = (self.mapTexture[y + 1] or {})[x + 1]
                     if texture then
 
-                        local pos = util.vector2(startingPos.x + tileHeight * (x - 1), startingPos.y - tileHeight * (y - 1))
+                        local px = (x) * cellTileFullHeight
+                        local py = (-y) * cellTileFullHeight + cellTileFullHeight
+                        local w = math.floor(cellTileFullHeight + px % 1)
+                        local h = math.abs(math.floor(cellTileFullHeight * y - (cellTileFullHeight * (y + 1)) + py % 1))
+                        local pos = startingPos + util.vector2(math.floor(px), math.floor(py))
+                        local sz = util.vector2(w, h)
 
                         mapLayout.content:add{
                             type = ui.TYPE.Image,
                             props = uiUtils.props{
                                 resource = texture,
-                                size = tileSize,
+                                anchor = util.vector2(0, 1),
+                                size = sz,
                                 position = pos
                             }
                         }
