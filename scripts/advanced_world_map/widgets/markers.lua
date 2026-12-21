@@ -552,9 +552,9 @@ local function createMarkers(widget, cellId, allowedCells, region)
 
     local isExterior = cellId == nil
     local widgetZoom = widget.zoom
-    local doGroup = isExterior and widgetZoom * 32 / widget.mapInfo.pixelsPerCell <= (config.data.legend.zoomToGroup / uiUtils.getUIScale())
+    local doGroup = isExterior and widgetZoom * widget.mapInfo.pixelsPerCell / 32 <= (config.data.legend.zoomToGroup / uiUtils.getUIScale())
     local doGroupToName = isExterior and doGroup and
-        widgetZoom * 32 / widget.mapInfo.pixelsPerCell <= (config.data.legend.zoomToName / uiUtils.getUIScale())
+        widgetZoom * widget.mapInfo.pixelsPerCell / 32 <= (config.data.legend.zoomToName / uiUtils.getUIScale())
     local doHideGrouped = doGroup and not doGroupToName and config.data.legend.hideGroupedMarkers
 
     local bypassDiscovery = not config.data.legend.onlyDiscovered
@@ -772,7 +772,7 @@ local function createMarkers(widget, cellId, allowedCells, region)
         local ungrouped = {}
 
         -- create a population map to group entrances by their grid positions
-        local eps = math.max(2048, doGroup and 6.5 * fontInWorldCoords * config.data.ui.textHeightMul or 6144)
+        local eps = math.max(2048, doGroup and 8 * fontInWorldCoords * config.data.ui.textHeightMul or 6144)
         if isExterior and doGroup then
             local populationMap = {}
 
@@ -787,7 +787,7 @@ local function createMarkers(widget, cellId, allowedCells, region)
                 end
             end
 
-            local threshold = doGroupToName and 2 or 6
+            local threshold = doGroupToName and 2 or 4
             groupClusters = gridClustering(populationMap)
             for i, clusterDt in pairs(groupClusters) do
                 if clusterDt.cnt < threshold then
