@@ -286,6 +286,15 @@ if configVersion < config.default.version then
             uiSettingStorage:set("ui.whiteColor", nil)
         end
     end
+    if configVersion < 29 then
+        local legendSettingStorage = storage.playerSection(commonData.configLegendSectionName)
+        if legendSettingStorage:get("legend.zoomToName") == 4.2 then
+            legendSettingStorage:set("legend.zoomToName", config.data.legend.zoomToName)
+        end
+        if legendSettingStorage:get("legend.zoomToGroup") == 7 then
+            legendSettingStorage:set("legend.zoomToGroup", config.data.legend.zoomToGroup)
+        end
+    end
 end
 
 

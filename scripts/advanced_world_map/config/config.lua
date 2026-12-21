@@ -9,7 +9,7 @@ local this = {}
 
 ---@class questGuider.config
 this.default = {
-    version = 28,
+    version = 29,
     main = {
         menuKey = "M",
         menuKeyAlt = "C_RightShoulder + C_Back",
@@ -62,8 +62,8 @@ this.default = {
         isolEntranceSize = 12,
         worldMarkerSize = 16,
         playerMarkerSize = 48,
-        zoomToGroup = 7,
-        zoomToName = 4.2,
+        zoomToGroup = 10,
+        zoomToName = 6.2,
         onlyDiscovered = true,
         forceWorldDiscovery = false,
         detailedIcons = true,
