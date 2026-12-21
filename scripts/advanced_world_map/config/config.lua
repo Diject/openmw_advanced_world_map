@@ -9,7 +9,7 @@ local this = {}
 
 ---@class questGuider.config
 this.default = {
-    version = 29,
+    version = 30,
     main = {
         menuKey = "M",
         menuKeyAlt = "C_RightShoulder + C_Back",
@@ -154,6 +154,7 @@ this.default = {
     ui = {
         fontSize = 18,
         defaultColor = commonData.defaultColor,
+        playerMarkerColor = commonData.defaultColor,
         markerDefaultColor = commonData.markerDefaultColor,
         defaultLightColor = commonData.defaultLightColor,
         defaultDarkColor = commonData.defaultDarkColor,

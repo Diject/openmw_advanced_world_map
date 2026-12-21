@@ -2805,7 +2805,7 @@ function this.new(params)
                             meta.northDirectionAngle or 0) or playerMarkerTexture,
                         size = util.vector2(1, 1) * config.data.legend.playerMarkerSize,
                         anchor = util.vector2(0.5, 0.5),
-                        color = config.data.ui.defaultColor,
+                        color = config.data.ui.playerMarkerColor,
                         visible = true,
                         alpha = 0.9,
                     },

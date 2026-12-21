@@ -499,6 +499,7 @@ I.Settings.registerGroup{
         numberSetting{key = "ui.scrollArrowSize", name = "SettingUIScrollBarSize", description = "SettingUIScrollBarSizeDescription", default = config.default.ui.scrollArrowSize, min = 1, max = 100, integer = true},
         numberSetting{key = "ui.mouseScrollAmount", name = "SettingUIMouseScrollAmount", description = "SettingUIMouseScrollAmountDescription", default = config.default.ui.mouseScrollAmount, min = 1, max = 500, integer = true},
         color{key = "ui.defaultColor", name = "SettingUIDefaultColor", description = "SettingUIDefaultColorDescription", default = config.default.ui.defaultColor},
+        color{key = "ui.playerMarkerColor", name = "SettingUIPlayerMarkerColor", description = "SettingUIPlayerMarkerColorDescription", default = config.default.ui.playerMarkerColor},
         -- color{key = "ui.whiteColor", name = "SettingUIWhiteColor", description = "SettingUIWhiteColorDescription", default = config.default.ui.whiteColor},
         color{key = "ui.backgroundColor", name = "SettingUIBackgroundColor", description = "SettingUIBackgroundColorDescription", default = config.default.ui.backgroundColor},
         color{key = "ui.markerDefaultColor", name = "SettingUIMarkerDefaultColor", description = "SettingUIMarkerDefaultColorDescription", default = config.default.ui.markerDefaultColor},
