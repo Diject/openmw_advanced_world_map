@@ -442,6 +442,8 @@ local function buildData(params)
     local entrancesWithCellName = {}
     local populationMap = {}
     local cellsWithObjects = {}
+    ---@type table<string, table<string, advancedWorldMap.dynamicDataHandler.entranceData[]>>
+    local notCellNameMarkData = {}
 
     local function processCell (cell)
         local cellId = cell.id
@@ -491,12 +493,16 @@ local function buildData(params)
             local name = getCellName(dest)
             local prefixName
             local fullName = name
+            local nm, cellNameMark
+            local hasNotCellNamePrefix = false
             if name:find(",") or name:find("，") then
                 if not dest.isExterior then
-                    local nm, cellNameMark = stringLib.getAfterBeforeComma(name)
+                    nm, cellNameMark = stringLib.getAfterBeforeComma(name)
                     if cellNames[cellNameMark] then
                         exTypeCellName = cellNameMark
                         name = nm
+                    else
+                        hasNotCellNamePrefix = true
                     end
 
                     if cell.isExterior then
@@ -565,6 +571,12 @@ local function buildData(params)
                         end
                     end
                 end
+            end
+
+            if hasNotCellNamePrefix then
+                notCellNameMarkData[cellNameMark] = notCellNameMarkData[cellNameMark] or {} ---@diagnostic disable-line: need-check-nil
+                notCellNameMarkData[cellNameMark][nm] = notCellNameMarkData[cellNameMark][nm] or {}
+                table.insert(notCellNameMarkData[cellNameMark][nm], data)
             end
         end
 
@@ -731,6 +743,17 @@ local function buildData(params)
         end
     end
 
+    for _, tb in pairs(notCellNameMarkData) do
+        if tableLib.count(tb) >= 5 then
+            for nm, list in pairs(tb) do
+                for _, dt in pairs(list) do
+                    if not dt.isIsl then
+                        dt.name = nm
+                    end
+                end
+            end
+        end
+    end
 
     local function processLines(lines, xPosMul, heightMul)
         local xLim = xPosMul * 20
