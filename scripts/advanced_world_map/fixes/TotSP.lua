@@ -29,7 +29,7 @@ eventSys.registerHandler(eventSys.EVENT.onWorldMapTextureGet, function (e)
     if not e.path:find(commonData.defaultTRMapDir, nil, true) and
             not e.path:find(commonData.defaultBaseMapDir, nil, true) then return end
 
-    local id = string.format("(%d,%d).png", e.x, e.y)
+    local id = string.format("(%d,%d).dds", e.x, e.y)
     local tilemapDir = config.data.data.useTilemap and "tilemap/" or ""
     local path = commonData.TotSPFixMapDir..tilemapDir..id
 
