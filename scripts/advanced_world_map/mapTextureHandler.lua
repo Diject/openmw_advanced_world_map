@@ -34,6 +34,7 @@ local mapData = require("scripts.advanced_world_map.mapDataHandler")
 ---@field nA number
 ---@field width integer
 ---@field height integer
+---@field ext string?
 
 ---@class advancedWorldMap.localCellInfoV2
 ---@field v integer
@@ -44,6 +45,7 @@ local mapData = require("scripts.advanced_world_map.mapDataHandler")
 ---@field hT integer
 ---@field tS integer?
 ---@field tSc number?
+---@field ext string?
 ---@field mBnds {min : number[], max : number[]}
 
 local this = {}
@@ -82,11 +84,13 @@ this.worldTextureCache = {}
 this.localCellInfo = {}
 
 this.localTextureExtension = ".png"
+this.isLocalTextureExtensionPng = true
 
 local ss, err = pcall(function ()
     if vfs.fileExists(commonData.localMapTexturesDir.."tInfo.yaml") then
         local tInfo = markup.loadYaml(commonData.localMapTexturesDir.."tInfo.yaml")
         this.localTextureExtension = tInfo.ext
+        this.isLocalTextureExtensionPng = tInfo.ext == ".png"
     end
 end)
 if not ss then print(err) end
@@ -281,6 +285,11 @@ function this.getLocalMapTexture(gridX, gridY)
     eventSys.triggerEvent(eventSys.EVENT.onWorldMapLocalTextureGet, eventData)
 
     local path = eventData.path..this.localTextureExtension
+    local exists = vfs.fileExists(path)
+
+    if not exists and not this.isLocalTextureExtensionPng then
+        path = eventData.path..".png"
+    end
 
     if not vfs.fileExists(path) then
         this.localMapTextureCache[id] = true
@@ -341,7 +350,7 @@ function this.getLocalCellMapTextures(cellId)
     local res = {}
 
     if cellInfo.v == 2 then
-        local path = string.format("%s%s%s", commonData.localMapTexturesDir, cellId:gsub(":", ""), this.localTextureExtension)
+        local path = string.format("%s%s%s", commonData.localMapTexturesDir, cellId:gsub(":", ""), cellInfo.ext or ".png")
 
         if vfs.fileExists(path) then
             local texture = ui.texture{ path = path }
@@ -353,7 +362,7 @@ function this.getLocalCellMapTextures(cellId)
             local arr = {}
             for x = 1, cellInfo.width do
                 local path = string.format("%s%s [%d,%d]%s", commonData.localMapTexturesDir, cellId:gsub(":", ""), x - 1, y - 1,
-                    this.localTextureExtension)
+                    cellInfo.ext or ".png")
 
                 if vfs.fileExists(path) then
                     local texture = ui.texture{ path = path }
