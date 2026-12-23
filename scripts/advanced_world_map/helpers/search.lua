@@ -244,45 +244,50 @@ function this.objectPositions(params)
                 if not ref.enabled then return end
 
                 if inventoryFunc then
-                    local saveState = ref.saveState
+                    -- local saveState = ref.saveState
 
                     local inventory = inventoryFunc(ref)
                     local isResolved = inventory:isResolved()
-                    local objectItems = nil
-                    if not isResolved then
-                        objectItems = inventoryMap[ref.recordId]
-                    end
 
-                    if objectItems == nil then
-                        local own = nil
-                        for _, item in pairs(inventory:getAll()) do
-                            if objectNames[item.recordId] then
-                                own = own or {}
-                                own[item.recordId] = {name = objectNames[item.recordId], tp = item.type}
-                            end
-                        end
+                    -- Skip searching in unresolved inventories until the related OpenMW issues are fixed
+                    if isResolved then
+
+                        local objectItems = nil
                         if not isResolved then
-                            inventoryMap[ref.recordId] = own or false
+                            objectItems = inventoryMap[ref.recordId]
                         end
-                        objectItems = own
-                    end
 
-                    if objectItems then
-                        for itemId, itemData in pairs(objectItems) do ---@diagnostic disable-line: param-type-mismatch
-                            if not addToRes(itemId, supportedTypes[itemData.tp] or "???", ref.position, ref) then
-                                objectItems[itemId] = nil
-                                removeSearchId(itemId, itemData.tp)
+                        if objectItems == nil then
+                            local own = nil
+                            for _, item in pairs(inventory:getAll()) do
+                                if objectNames[item.recordId] then
+                                    own = own or {}
+                                    own[item.recordId] = {name = objectNames[item.recordId], tp = item.type}
+                                end
+                            end
+                            if not isResolved then
+                                inventoryMap[ref.recordId] = own or false
+                            end
+                            objectItems = own
+                        end
+
+                        if objectItems then
+                            for itemId, itemData in pairs(objectItems) do ---@diagnostic disable-line: param-type-mismatch
+                                if not addToRes(itemId, supportedTypes[itemData.tp] or "???", ref.position, ref) then
+                                    objectItems[itemId] = nil
+                                    removeSearchId(itemId, itemData.tp)
+                                end
+                            end
+
+                            if not next(objectItems) then ---@diagnostic disable-line: param-type-mismatch
+                                inventoryMap[ref.recordId] = false
                             end
                         end
-
-                        if not next(objectItems) then ---@diagnostic disable-line: param-type-mismatch
-                            inventoryMap[ref.recordId] = false
-                        end
                     end
 
-                    if saveState ~= ref.saveState then
-                        ref:setSaveState(saveState)
-                    end
+                    -- if saveState ~= ref.saveState then
+                    --     ref:setSaveState(saveState)
+                    -- end
                 end
 
                 if not objectNames[ref.recordId] then return end

@@ -25,6 +25,7 @@ this.storageSections = {
     storage.playerSection(commonData.configInputSectionName),
     storage.playerSection(commonData.configUISectionName),
     storage.playerSection(commonData.configNotesSectionName),
+    storage.playerSection(commonData.configSearchSectionName),
     defaultStorage,
 }
 

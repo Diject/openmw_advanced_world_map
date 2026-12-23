@@ -144,6 +144,8 @@ ObjectIdTooltipPattern: "ID: \"{id}\""
 Loading: "Loading..."
 RequiresReopen: "Requires reopening the map to take effect."
 SearchBtnPatternMatchingInfo: |
+  Important: item search does not look inside containers that have never been opened.
+
   Search supports plain text and Lua pattern matching.
   Pattern search is activated if these characters are present: ^$().[]*+-?%
 

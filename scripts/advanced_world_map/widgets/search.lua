@@ -659,7 +659,8 @@ local function create(menu)
                     }
                 elseif searchMode == searchModes.Items then
                     params.types = {
-                        "Apparatus", "Armor", "Book", "Clothing", "Ingredient", "Light", "Lockpick", "Miscellaneous", "Probe", "Repair", "Weapon"
+                        "Apparatus", "Armor", "Book", "Clothing", "Ingredient", "Light", "Lockpick", "Miscellaneous", "Probe", "Repair", "Weapon",
+                        "Container"
                     }
                 end
 
