@@ -98,6 +98,13 @@ function this.scaleFunction.playerMarker(size, zoom)
     return size
 end
 
+local function getGreatestDivisor(a, b)
+    while b ~= 0 do
+        a, b = b, a % b
+    end
+    return a
+end
+
 
 ---@class advancedWorldMap.ui.mapWidget.region
 ---@field left number
@@ -2696,13 +2703,8 @@ function this.new(params)
     if not params.cellId and config.data.data.altExMapInfo then
         ---@diagnostic disable-next-line: undefined-field
         meta._altTexturePxDiffMul = meta.mapInfo.pixelsPerCell / config.data.data.altExMapInfo.pixelsPerCell
-        meta._zoomRoundingMul = 1 / (meta._altTexturePxDiffMul % 1)
-        if meta._zoomRoundingMul < 1 then
-            meta._zoomRoundingMul = 1 / meta._zoomRoundingMul
-        end
-        if meta._zoomRoundingMul % 1 ~= 0 then
-            meta._zoomRoundingMul = 1
-        end
+        meta._zoomRoundingMul = config.data.data.altExMapInfo.pixelsPerCell /
+            getGreatestDivisor(meta.mapInfo.pixelsPerCell, config.data.data.altExMapInfo.pixelsPerCell)
 
         roundMinZoom(meta)
     else
