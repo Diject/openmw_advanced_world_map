@@ -1,7 +1,8 @@
 version: 2
-width: 1696
-height: 1536
-pixelsPerCell: 32
+time: 1798282212
+width: 3392
+height: 3072
+pixelsPerCell: 64
 waterWithAlpha: true
 gridX:
   min: -29
@@ -9,5 +10,17 @@ gridX:
 gridY:
   min: -19
   max: 28
-file: "map.png"
+file: "map.dds"
+ext: ".dds"
 bColor: [0.0941177, 0.141176, 0.129412]
+textures:
+  "(-2,0).dds": 1
+  "(-2,1).dds": 1
+  "(-1,-1).dds": 1
+  "(-1,0).dds": 1
+  "(-1,1).dds": 1
+  "(0,-1).dds": 1
+  "(0,0).dds": 1
+  "(0,1).dds": 1
+  "(1,-1).dds": 1
+  "(1,0).dds": 1
