@@ -498,7 +498,7 @@ local function buildData(params)
             if name:find(",") or name:find("，") then
                 if not dest.isExterior then
                     nm, cellNameMark = stringLib.getAfterBeforeComma(name)
-                    if cellNames[cellNameMark] then
+                    if cellNameMark and cellNames[cellNameMark] then
                         exTypeCellName = cellNameMark
                         name = nm
                     else
@@ -573,7 +573,7 @@ local function buildData(params)
                 end
             end
 
-            if hasNotCellNamePrefix then
+            if hasNotCellNamePrefix and cellNameMark then
                 notCellNameMarkData[cellNameMark] = notCellNameMarkData[cellNameMark] or {} ---@diagnostic disable-line: need-check-nil
                 notCellNameMarkData[cellNameMark][nm] = notCellNameMarkData[cellNameMark][nm] or {}
                 table.insert(notCellNameMarkData[cellNameMark][nm], data)
