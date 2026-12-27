@@ -9,7 +9,7 @@ local this = {}
 
 ---@class questGuider.config
 this.default = {
-    version = 30,
+    version = 31,
     main = {
         menuKey = "M",
         menuKeyAlt = "C_RightShoulder + C_Back",
@@ -32,6 +32,17 @@ this.default = {
             relativePosition = {
                 x = 0.8,
                 y = 0,
+            },
+        },
+        overlay = {
+            enabled = true,
+            relativeSize = {
+                x = 0.35,
+                y = 0.5,
+            },
+            relativePosition = {
+                x = 0.65,
+                y = 0.25,
             },
         },
         charMenu = {

@@ -115,6 +115,15 @@ mapBorderLineThin.name = tostring(getUniqueId())
 mapBorderLineThick.name = tostring(getUniqueId())
 
 
+local function getPinnedOption()
+    return localStorage.data[commonData.pinnedStateFieldId]
+end
+
+local function getOverlayOption()
+    return localStorage.data[commonData.overlayStateFieldId]
+end
+
+
 ---@class advancedWorldMap.ui.menu.map
 local menuMeta = {}
 menuMeta.__index = menuMeta
@@ -463,6 +472,35 @@ function menuMeta:setMinimapModeParams(relPos, relSize)
 end
 
 
+function menuMeta:setOverlayModeParams(relPos, relSize)
+    relPos = relPos or config.data.main.overlay.relativePosition
+    relSize = relSize or config.data.main.overlay.relativeSize
+
+    local screenSize = uiUtils.getScaledScreenSize()
+    local overlayModeSize = util.vector2(relSize.x, relSize.y):emul(screenSize)
+    self:setMapWidgetSize(overlayModeSize - util.vector2(self.borderSize * 2, self.borderSize * 2))
+
+    self.layout.props.relativePosition = util.vector2(relPos.x, relPos.y)
+
+    self.isInMinimapMode = true
+end
+
+
+function menuMeta:saveOverlayModeParams()
+    if not self.menu or not self.menu.layout then return false end
+
+    local screenSize = uiUtils.getScaledScreenSize()
+    local size = self.mainSize
+    local relPos = self.menu.layout.props.relativePosition
+    config.setValue("main.overlay.relativeSize.x", size.x / screenSize.x)
+    config.setValue("main.overlay.relativeSize.y", size.y / screenSize.y)
+    config.setValue("main.overlay.relativePosition.x", relPos.x)
+    config.setValue("main.overlay.relativePosition.y", relPos.y)
+
+    return true
+end
+
+
 local function controllerYCallback()
     local self = this.activeMenuMeta
     if not self or not self.menu or not self.menu.layout or not self.mapWidget then return end
@@ -508,6 +546,17 @@ local function unregisterHotkeys()
 end
 
 
+---@param self advancedWorldMap.ui.menu.map
+local function initOverlay(self)
+    if getOverlayOption() then
+        self.layout.props.visible = menuMode.isMenuInteractive()
+        self:update()
+        if self.centerOnPlayer then
+            self.mapWidget:updatePlayerMarker(true, true)
+        end
+    end
+end
+
 ---@param cellId string?
 ---@return boolean changed
 function menuMeta:updateMapWidgetCell(cellId, skipHistory)
@@ -534,7 +583,8 @@ function menuMeta:updateMapWidgetCell(cellId, skipHistory)
     self.mapWidget:setUpdateFunction(self.update)
     self:updateMapWidgetWidth()
 
-    self.mapWidget:setInActiveMode(menuMode.isMenuInteractive())
+    initOverlay(self)
+    self.mapWidget:setInActiveMode(menuMode.isMenuInteractive(), getOverlayOption())
 
     self.mapWidget:updatePlayerMarker(not skipHistory and self.centerOnPlayer, true)
 
@@ -707,7 +757,7 @@ function menuMeta:updateInteractiveElements(params)
         self:externalDeactivate()
     end
 
-    if self.minimapSetupMode then
+    if self.minimapSetupMode or self.overlaySetupMode then
         menuHandler.destroyMenu(commonData.mapMenuId)
         return false
     end
@@ -733,6 +783,10 @@ function menuMeta:updateInteractiveElements(params)
         if mapWidget.playerMarkerMenu and mapWidget.playerMarkerMenu.layout then
             mapWidget.playerMarkerMenu.layout.props.visible = layout.props.visible
             mapWidget.playerMarkerMenu:update()
+        end
+        if mapWidget.overlayMenu and mapWidget.overlayMenu.layout then
+            mapWidget.overlayMenu.layout.props.visible = layout.props.visible
+            mapWidget.overlayMenu:update()
         end
     end
 
@@ -791,7 +845,7 @@ function menuMeta:updateInteractiveElements(params)
 
         localStorage.data[commonData.inMinimapModeKeyId] = false
     else
-        if not localStorage.data[commonData.pinnedStateFieldId] then
+        if not getPinnedOption() then
             menuHandler.destroyMenu(commonData.mapMenuId)
             return shouldUpdate
         end
@@ -850,7 +904,8 @@ function menuMeta:updateInteractiveElements(params)
     self:updateMapWidgetWidth()
     header.content[3].props.visible = isMenuMode
 
-    self.mapWidget:setInActiveMode(isMenuMode)
+    initOverlay(self)
+    self.mapWidget:setInActiveMode(isMenuMode, getOverlayOption())
     self.mapWidget:updatePlayerMarker(self.centerOnPlayer)
 
     if shouldUpdateMarkers then
@@ -947,7 +1002,8 @@ function menuMeta:close()
 
     if self.isActivatedExternally then
         self:externalDeactivate()
-        self.mapWidget:setInActiveMode(menuMode.isMenuInteractive())
+        initOverlay(self)
+        self.mapWidget:setInActiveMode(menuMode.isMenuInteractive(), getOverlayOption())
         return true
     end
 
@@ -985,6 +1041,9 @@ function menuMeta:close()
     if self.minimapSetupMode then
         self.minimapSetupMode = false
         self:saveMinimapModeParams()
+    elseif self.overlaySetupMode then
+        self.overlaySetupMode = false
+        self:saveOverlayModeParams()
     end
 
     eventSys.triggerEvent(eventSys.EVENT.onMenuClosed, {menu = self})
@@ -1012,8 +1071,9 @@ end
 function this.create(params)
     if not params then params = {} end
 
-    if localStorage.data[commonData.pinnedStateFieldId] == nil then
+    if getPinnedOption() == nil then
         localStorage.data[commonData.pinnedStateFieldId] = not config.data.main.fastClose
+        localStorage.data[commonData.overlayStateFieldId] = false
     end
 
     if config.data.main.minimap.enabled and config.data.message.minimapFeatureInfoShown < 2 then
@@ -1070,6 +1130,7 @@ function this.create(params)
     meta.centerOnPlayer = config.data.main.centerOnPlayer
 
     meta.minimapSetupMode = false
+    meta.overlaySetupMode = false
     meta.isInCharacterMenuMode = params.inCharacterMenu or false
 
     meta.history = {index = 0, list = {}}
@@ -1195,12 +1256,21 @@ function this.create(params)
 
     local updateCDTimer
     local doUpdate = false
+    local blockMainMenuUpdate = false
     meta.update = function ()
         if not meta.menu then return end
         if not updateCDTimer then
             eventSys.triggerEvent(eventSys.EVENT.onUpdate, {menu = meta})
             local co = coroutine.create(function ()
-                meta.menu:update()
+                if not mapWidget.overlayMenu or not blockMainMenuUpdate then
+                    meta.menu:update()
+                end
+                if mapWidget.overlayMenu then
+                    mapWidget.overlayMenu:update()
+                    blockMainMenuUpdate = true
+                else
+                    blockMainMenuUpdate = false
+                end
                 if mapWidget.playerMarkerMenu then
                     mapWidget.playerMarkerMenu:update()
                 end
@@ -1242,18 +1312,20 @@ function this.create(params)
 
     local pinnedBtnLayout
     local unpinnedBtnLayout
+    local halfPinnedBtnLayout
     if meta.useDefaultHeader then
         pinnedBtnLayout = headerParts.pinnedBtn
         unpinnedBtnLayout = headerParts.unpinnedBtn
+        halfPinnedBtnLayout = headerParts.halfPinnedBtn
     else
         pinnedBtnLayout = {
             {
                 type = ui.TYPE.Image,
                 props = uiUtils.props{
                     resource = ui.texture{ path = commonData.pinIconPath },
-                    alpha = localStorage.data[commonData.pinnedStateFieldId] and 1 or 0.5,
+                    alpha = getPinnedOption() and (getOverlayOption() and 0.7 or 1) or 0.4,
                     size = util.vector2(meta.headerHeight, meta.headerHeight) * 0.5,
-                    color = localStorage.data[commonData.pinnedStateFieldId] and config.data.ui.whiteColor or
+                    color = getPinnedOption() and config.data.ui.whiteColor or
                         config.data.ui.normalColor,
                     anchor = util.vector2(0.5, 0.5),
                     position = util.vector2(meta.headerHeight / 2, meta.headerHeight / 2),
@@ -1269,6 +1341,7 @@ function this.create(params)
             },
         }
         unpinnedBtnLayout = pinnedBtnLayout
+        halfPinnedBtnLayout = pinnedBtnLayout
     end
 
     local pinBtnLayout = {
@@ -1312,18 +1385,43 @@ function this.create(params)
                 tooltip.destroy(layout)
             end),
         },
-        content = ui.content(localStorage.data[commonData.pinnedStateFieldId] and pinnedBtnLayout or unpinnedBtnLayout)
+        content = ui.content(getPinnedOption() and (getOverlayOption() and halfPinnedBtnLayout or pinnedBtnLayout) or unpinnedBtnLayout)
     }
 
-    meta.togglePin = function (self)
-        local newVal = not localStorage.data[commonData.pinnedStateFieldId]
-        localStorage.data[commonData.pinnedStateFieldId] = newVal
-        if meta.useDefaultHeader then
-            pinBtnLayout.content = ui.content(newVal and pinnedBtnLayout or unpinnedBtnLayout)
-        else
-            pinBtnLayout.content[1].props.alpha = newVal and 1 or 0.5
-            pinBtnLayout.content[1].props.color = newVal and config.data.ui.whiteColor or config.data.ui.normalColor
+    local isTogglePinFirstCall = not getOverlayOption()
+    meta.togglePin = function (self, skipStateToggle)
+        local overlayState = getOverlayOption()
+        local pinnedState = getPinnedOption()
+
+        if not skipStateToggle then
+            if config.data.main.overlay.enabled and not isTogglePinFirstCall then
+                overlayState = getOverlayOption() or false
+                if not pinnedState then
+                    pinnedState = true
+                    overlayState = false
+                elseif overlayState then
+                    pinnedState = false
+                    overlayState = false
+                else
+                    pinnedState = true
+                    overlayState = true
+                end
+            else
+                overlayState = false
+                pinnedState = not pinnedState
+            end
         end
+
+        localStorage.data[commonData.pinnedStateFieldId] = pinnedState
+        localStorage.data[commonData.overlayStateFieldId] = overlayState
+        if meta.useDefaultHeader then
+            pinBtnLayout.content = ui.content(pinnedState and (overlayState and halfPinnedBtnLayout or pinnedBtnLayout) or unpinnedBtnLayout)
+        else
+            pinBtnLayout.content[1].props.alpha = pinnedState and (overlayState and 0.7 or 1) or 0.5
+            pinBtnLayout.content[1].props.color = pinnedState and config.data.ui.whiteColor or config.data.ui.normalColor
+        end
+
+        isTogglePinFirstCall = false
     end
 
 
@@ -1471,7 +1569,7 @@ function this.create(params)
 
             mouseRelease = async:callback(function(e, layout)
                 local relativePos = meta.menu.layout.props.relativePosition
-                if not meta.minimapSetupMode then
+                if not meta.minimapSetupMode and not meta.overlaySetupMode then
                     if meta.isInCharacterMenuMode then
                         config.setValue("main.charMenu.relativePosition.x", relativePos.x)
                         config.setValue("main.charMenu.relativePosition.y", relativePos.y)
@@ -1897,6 +1995,17 @@ eventSys.registerHandler(eventSys.EVENT.onLegendWidgetCreate, function (e)
         }
     end
 
+    local minimapLabel = {
+        type = ui.TYPE.Text,
+        props = uiUtils.props{
+            text = l10n("MinimapModeLabel"),
+            textSize = config.data.ui.fontSize,
+            textColor = config.data.ui.defaultColor,
+            autoSize = true,
+            anchor = util.vector2(0, 0.5),
+            position = util.vector2(4, config.data.ui.fontSize * 0.75),
+        },
+    }
 
     local minimapModeCB = checkBox{
         updateFunc = menu.update,
@@ -1963,6 +2072,50 @@ eventSys.registerHandler(eventSys.EVENT.onLegendWidgetCreate, function (e)
         end
     }
 
+    local overlayLabel = {
+        type = ui.TYPE.Text,
+        props = uiUtils.props{
+            text = l10n("OverlayModeLabel"),
+            textSize = config.data.ui.fontSize,
+            textColor = config.data.ui.defaultColor,
+            autoSize = true,
+            anchor = util.vector2(0, 0.5),
+            position = util.vector2(4, config.data.ui.fontSize * 0.75),
+        },
+    }
+
+    local overlaySetupBtn = button{
+        updateFunc = menu.update,
+        textSize = config.data.ui.fontSize * 0.9,
+        text = l10n("OverlayModeSetupBtn"),
+        parentScrollBoxUserData = e.scrollBox:getLayout().userData,
+        tooltipContent = ui.content{
+            {
+                type = ui.TYPE.TextEdit,
+                props = uiUtils.props{
+                    text = l10n("OverlayModeSetupBtnTooltip"),
+                    textColor = config.data.ui.defaultColor,
+                    textSize = config.data.ui.fontSize,
+                    anchor = util.vector2(0.5, 0),
+                    size = util.vector2(uiUtils.getScaledScreenSize().x / 5, 0),
+                    multiline = true,
+                    wordWrap = true,
+                    textAlignH = ui.ALIGNMENT.Center,
+                    textAlignV = ui.ALIGNMENT.Center,
+                    readOnly = true,
+                    autoSize = true,
+                },
+            }
+        },
+        event = function (layout)
+            menu.overlaySetupMode = true
+            menu:closeActiveWidget()
+            menu:setOverlayModeParams()
+            tooltip.destroyLast()
+            ui.showMessage(l10n("OverlayModeSetupMessage"))
+        end
+    }
+
     local cellLabelCB = checkBox{
         updateFunc = menu.update,
         text = l10n("CellLabelVisibilityCB"),
@@ -2011,7 +2164,7 @@ eventSys.registerHandler(eventSys.EVENT.onLegendWidgetCreate, function (e)
             horizontal = false,
         },
         content = ui.content{
-            interval(0, config.data.ui.fontSize),
+            addVPadding(minimapLabel),
             addVPadding(minimapModeCB),
             interval(0, config.data.ui.fontSize / 3),
             {
@@ -2026,8 +2179,19 @@ eventSys.registerHandler(eventSys.EVENT.onLegendWidgetCreate, function (e)
             },
             interval(0, config.data.ui.fontSize / 3),
             addVPadding(cellLabelCB),
-            interval(0, config.data.ui.fontSize / 3),
             addVPadding(bottomCellLabelCB),
+            interval(0, config.data.ui.fontSize / 3),
+            addVPadding(overlayLabel),
+            {
+                type = ui.TYPE.Flex,
+                props = uiUtils.props{
+                    horizontal = true,
+                },
+                content = ui.content{
+                    interval(config.data.ui.fontSize, 0),
+                    overlaySetupBtn,
+                }
+            },
         }
     }
 end, -10)
@@ -2040,7 +2204,7 @@ eventSys.registerHandler(eventSys.EVENT.onMenuOpened, function (e)
         if not menuMode.isMenuInteractive() then return end
 
         e.menu:togglePin()
-        if not localStorage.data[commonData.pinnedStateFieldId] and not menuMode.isMenuInteractive() then
+        if not getPinnedOption() and not menuMode.isMenuInteractive() then
             menuHandler.destroyMenu(commonData.mapMenuId)
             return true
         end
@@ -2161,17 +2325,36 @@ end)
 
 
 eventSys.registerHandler(eventSys.EVENT.onQuickMenu, function (e)
+    local overlayEnabled = config.data.main.overlay.enabled
+
     table.insert(e.items, {
-        text = localStorage.data[commonData.pinnedStateFieldId] and l10n("QuickMenuUnpinMap") or l10n("QuickMenuPinMap"),
+        text = getPinnedOption() and (not overlayEnabled or not getOverlayOption()) and l10n("QuickMenuUnpinMap") or
+            l10n("QuickMenuPinMapToMinimap"),
         onClick = function ()
-            if keysModule.isGamepad and not localStorage.data[commonData.pinnedStateFieldId] and
+            if keysModule.isGamepad and not getPinnedOption() and
                     not config.data.main.minimap.enabled then
                 config.setValue("main.minimap.enabled", true)
             end
-            e.menu:togglePin()
+            local pinned = getPinnedOption() and (not overlayEnabled or not getOverlayOption())
+            localStorage.data[commonData.pinnedStateFieldId] = not pinned
+            localStorage.data[commonData.overlayStateFieldId] = false
+            e.menu:togglePin(true)
             e.menu:update()
         end
     })
+    if overlayEnabled then
+        table.insert(e.items, {
+            text = getPinnedOption() and getOverlayOption() and l10n("QuickMenuUnpinMap") or l10n("QuickMenuPinMapToOverlay"),
+            onClick = function ()
+                local newPinned = not (getPinnedOption() and getOverlayOption())
+
+                localStorage.data[commonData.pinnedStateFieldId] = newPinned
+                localStorage.data[commonData.overlayStateFieldId] = newPinned
+                e.menu:togglePin(true)
+                e.menu:update()
+            end
+        })
+    end
 end, 10020)
 
 eventSys.registerHandler(eventSys.EVENT.onQuickMenu, function (e)

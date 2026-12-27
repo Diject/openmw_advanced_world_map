@@ -295,6 +295,99 @@ local pinnedBtn = {
     },
 }
 
+local halfPinnedBtn = {
+    {
+        type = ui.TYPE.Image,
+        props = uiUtils.props{
+            resource = buttonDownTextures[5],
+            relativeSize = util.vector2(1, 1),
+            position = util.vector2(2, 2),
+            size = util.vector2(-4, -4),
+            color = util.color.rgb(0.7, 0.7, 0.7),
+        }
+    },
+    {
+        type = ui.TYPE.Image,
+        props = uiUtils.props{
+            resource = buttonDownTextures[1],
+            tileH = true,
+            tileV = false,
+            size = util.vector2(-4, 2),
+            relativeSize = util.vector2(1, 0),
+            position = util.vector2(2, 0),
+        },
+    },
+    {
+        type = ui.TYPE.Image,
+        props = uiUtils.props{
+            resource = buttonDownTextures[2],
+            tileH = false,
+            tileV = true,
+            size = util.vector2(2, -4),
+            relativeSize = util.vector2(0, 1),
+            position = util.vector2(-2, 2),
+            relativePosition = util.vector2(1, 0),
+        },
+    },
+    {
+        type = ui.TYPE.Image,
+        props = uiUtils.props{
+            resource = buttonDownTextures[3],
+            tileH = true,
+            tileV = false,
+            size = util.vector2(-4, 2),
+            relativeSize = util.vector2(1, 0),
+            position = util.vector2(2, -2),
+            relativePosition = util.vector2(0, 1),
+        },
+    },
+    {
+        type = ui.TYPE.Image,
+        props = uiUtils.props{
+            resource = buttonDownTextures[4],
+            tileH = false,
+            tileV = true,
+            size = util.vector2(2, -4),
+            relativeSize = util.vector2(0, 1),
+            position = util.vector2(0, 2),
+        },
+    },
+    {
+        type = ui.TYPE.Image,
+        props = uiUtils.props{
+            resource = buttonDownTextures[6],
+            size = util.vector2(2, 2),
+        },
+    },
+    {
+        type = ui.TYPE.Image,
+        props = uiUtils.props{
+            resource = buttonDownTextures[7],
+            size = util.vector2(2, 2),
+            position = util.vector2(-2, 0),
+            relativePosition = util.vector2(1, 0),
+        },
+    },
+    {
+        type = ui.TYPE.Image,
+        props = uiUtils.props{
+            resource = buttonDownTextures[8],
+            size = util.vector2(2, 2),
+            position = util.vector2(-2, -2),
+            relativePosition = util.vector2(1, 1),
+        },
+    },
+    {
+        type = ui.TYPE.Image,
+        props = uiUtils.props{
+            resource = buttonDownTextures[9],
+            size = util.vector2(2, 2),
+            position = util.vector2(0, -2),
+            relativePosition = util.vector2(0, 1),
+        },
+    },
+}
+
 local unpinnedBtn = {
     {
         type = ui.TYPE.Image,
@@ -396,4 +489,5 @@ return {
     right = rightPart,
     pinnedBtn = pinnedBtn,
     unpinnedBtn = unpinnedBtn,
+    halfPinnedBtn = halfPinnedBtn,
 }

@@ -47,6 +47,7 @@ local fogPartTexture = ui.texture{ path = commonData.fogPartPath }
 local this = {}
 
 this.playerMarkerMenu = nil
+this.overlayMenu = nil
 this.lastMouseWheelTimestamp = 0
 this.mouseWheelCount = 0
 this.mouseWheelTimer = nil
@@ -56,6 +57,11 @@ function this.destroyPlayerMarkerMenu()
         this.playerMarkerMenu:destroy()
     end
     this.playerMarkerMenu = nil
+
+    if this.overlayMenu and this.overlayMenu.layout then
+        this.overlayMenu:destroy()
+    end
+    this.overlayMenu = nil
 end
 
 
@@ -182,6 +188,14 @@ end
 
 function mapWidgetMeta:getNameLayout()
     return self:getLayerLayout(this.layerId.name)
+end
+
+function mapWidgetMeta:getPlaceLayout()
+    return self:getLayerLayout(this.layerId.place)
+end
+
+function mapWidgetMeta:getLabelLayout()
+    return self:getLayerLayout(this.layerId.nonInteractive)
 end
 
 function mapWidgetMeta:getMarkerLayout()
@@ -2354,10 +2368,31 @@ function mapWidgetMeta:setLayerVisibility(layerId, visible)
     if not layout then return false end
 
     layout.props.visible = visible
+
+    local layerLayout = self:getMapLayersLayout()
+
+    if this.playerMarkerMenu and this.playerMarkerMenu.layout and this.playerMarkerMenu.layout.userData then
+        local layerMap = this.playerMarkerMenu.layout.userData.layerMap or {}
+
+        if layerMap[layerId] then
+            layerLayout = this.playerMarkerMenu.layout.content[1]
+            layerId = layerMap[layerId]
+        end
+    end
+
+    if this.overlayMenu and this.overlayMenu.layout and this.overlayMenu.layout.userData then
+        local layerMap = this.overlayMenu.layout.userData.layerMap or {}
+
+        if layerMap[layerId] then
+            layerLayout = this.overlayMenu.layout.content[1]
+            layerId = layerMap[layerId]
+        end
+    end
+
     if visible then
-        self:getMapLayersLayout().content[layerId] = self.layers[layerId]
+        layerLayout.content[layerId] = layout
     else
-        self:getMapLayersLayout().content[layerId] = getDefaultLayerLayout()
+        layerLayout.content[layerId] = getDefaultLayerLayout()
     end
 
     return true
@@ -2473,7 +2508,7 @@ function mapWidgetMeta:isInActiveMode()
 end
 
 
-function mapWidgetMeta:setInActiveMode(active)
+function mapWidgetMeta:setInActiveMode(active, overlay)
     local modeChanged = self.inActiveMode ~= active
     self.inActiveMode = active
 
@@ -2493,32 +2528,98 @@ function mapWidgetMeta:setInActiveMode(active)
     end
 
     this.destroyPlayerMarkerMenu()
-    if not active then
-        self.layout.content[2].content[self.LAYER.player] = getDefaultLayerLayout()
 
-        if not ui.layers.indexOf(commonData.playerMarkerLayer) then
-            ui.layers.insertAfter("Windows", commonData.playerMarkerLayer, { interactive = false })
+    local mapLayerLayout = self:getMapLayersLayout()
+
+    if not active then
+        mapLayerLayout.content[self.LAYER.player] = getDefaultLayerLayout()
+        local playerLay = self:getPlayerLayout()
+
+        local pos = self.screenPosition
+        local size = self.layout.props.size
+        if overlay then
+            local relPos = config.data.main.overlay.relativePosition
+            local relSize = config.data.main.overlay.relativeSize
+            local screenSize = uiUtils.getScaledScreenSize()
+            pos = util.vector2(relPos.x, relPos.y):emul(screenSize)
+            size = util.vector2(relSize.x, relSize.y):emul(screenSize)
         end
 
         this.playerMarkerMenu = ui.create{
             type = ui.TYPE.Widget,
             layer = commonData.playerMarkerLayer,
             props = uiUtils.props{
-                position = self.screenPosition,
-                size = self.layout.props.size,
+                position = pos,
+                size = size,
+            },
+            userData = {
+                layerMap = {
+                    [self.LAYER.player] = 1,
+                }
             },
             content = ui.content {
                 {
                     type = ui.TYPE.Widget,
-                    props = self.layout.content[2].props,
+                    props = mapLayerLayout.props,
                     content = ui.content {
-                        self:getPlayerLayout()
+                        playerLay
                     }
                 },
             }
         }
+
+        if overlay then
+            local nameLay = self:getNameLayout()
+            local placeLay = self:getPlaceLayout()
+            local labelLay = self:getLabelLayout()
+            local markerLay = self:getMarkerLayout()
+
+            this.overlayMenu = ui.create{
+                type = ui.TYPE.Widget,
+                layer = commonData.HUDLayer,
+                props = uiUtils.props{
+                    position = pos,
+                    size = size,
+                },
+                events = self.layout.events,
+                userData = {
+                    layerMap = {
+                        [self.LAYER.name] = 1,
+                        [self.LAYER.place] = 2,
+                        [self.LAYER.nonInteractive] = 3,
+                        [self.LAYER.marker] = 4,
+                    }
+                },
+                content = ui.content {
+                    {
+                        type = ui.TYPE.Widget,
+                        props = mapLayerLayout.props,
+                        content = ui.content {
+                            nameLay,
+                            placeLay,
+                            labelLay,
+                            markerLay,
+                        }
+                    },
+                }
+            }
+
+            local center = self:getWorldPositionOfVisibleCenter()
+            self:setSize(size)
+            self:focusOnWorldPosition(center)
+        end
     else
-        self.layout.content[2].content[self.LAYER.player] = self.layers[self.LAYER.player]
+        local nameLay = self:getNameLayout()
+        local placeLay = self:getPlaceLayout()
+        local labelLay = self:getLabelLayout()
+        local playerLay = self:getPlayerLayout()
+        local markerLay = self:getMarkerLayout()
+
+        mapLayerLayout.content[self.LAYER.name] = nameLay.props.visible and nameLay or getDefaultLayerLayout()
+        mapLayerLayout.content[self.LAYER.place] = placeLay.props.visible and placeLay or getDefaultLayerLayout()
+        mapLayerLayout.content[self.LAYER.nonInteractive] = labelLay.props.visible and labelLay or getDefaultLayerLayout()
+        mapLayerLayout.content[self.LAYER.player] = playerLay.props.visible and playerLay or getDefaultLayerLayout()
+        mapLayerLayout.content[self.LAYER.marker] = markerLay.props.visible and markerLay or getDefaultLayerLayout()
     end
 end
 

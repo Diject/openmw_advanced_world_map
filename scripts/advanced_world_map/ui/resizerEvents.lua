@@ -15,7 +15,7 @@ local resizerEvents = {
         userData.lastMousePos = nil
         local meta = userData.getMeta()
 
-        if not meta.minimapSetupMode then
+        if not meta.minimapSetupMode and not meta.overlaySetupMode then
             local size = userData.lastSizeForResizer
             local screenSize = meta.screenSize
             if size then
