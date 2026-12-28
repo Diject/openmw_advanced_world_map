@@ -294,8 +294,6 @@ local function createWorldMarkers(widget)
             alpha = config.data.legend.alpha.region * 0.01,
             showWhenZoomedOut = true,
             useCache = true,
-            searchText = stringLib.utf8_lower(info.name),
-            searchLabel = l10n("Region")..": "..info.name,
             userData = {
                 type = commonData.cityRegionMarkerType,
             }
@@ -1189,7 +1187,7 @@ local function createMarkers(widget, cellId, allowedCells, region)
                 bestOverlap = overlap
                 bestCollusions = col
                 bestInterval = interv
-                if overlap <= 0 then
+                if overlap <= 0.1 then
                     return true
                 end
             end
