@@ -237,7 +237,7 @@ function this.create(showOpenMenu)
 end
 
 
-function this.createNoteEdit(editMode)
+function this.createNoteEdit(editMode, doorIconMode)
     this.destroy("note")
     if not keyModule.isGamepad or not config.data.input.gamepadControls or
         not config.data.ui.gamepadHotkeyOverlay or not menuMode:isMenuInteractive() then return end
@@ -273,7 +273,9 @@ function this.createNoteEdit(editMode)
 
     addBtnInfoLay(contentTable, "C_A", l10n("GamepadActionNoteChange"))
 
-    addBtnInfoLay(contentTable, "C_RightStick", l10n("GamepadActionNoteSize"))
+    if not doorIconMode then
+        addBtnInfoLay(contentTable, "C_RightStick", l10n("GamepadActionNoteSize"))
+    end
 
     addBtnInfoLay(contentTable, "C_B", l10n("GamepadActionClose"))
 

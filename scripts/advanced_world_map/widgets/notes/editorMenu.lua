@@ -29,6 +29,7 @@ local interval = require("scripts.advanced_world_map.ui.interval")
 local checkBox = require("scripts.advanced_world_map.ui.checkBox")
 local tooltip = require("scripts.advanced_world_map.ui.tooltip")
 local gamepadHotkeyInfoMenu = require("scripts.advanced_world_map.ui.menu.gamepadHotkeyInfo")
+local doorTextures = require("scripts.advanced_world_map.ui.doorTextures")
 
 local l10n = core.l10n(commonData.l10nKey)
 
@@ -52,10 +53,12 @@ this.active = nil
 ---@class advancedWorldMap.widget.notes.editorMenu.meta
 
 ---@class advancedWorldMap.widget.notes.editorMenu.params
----@field data advancedWorldMap.widget.notes.data.markerData?
----@field yesCallback fun(data : advancedWorldMap.widget.notes.data.markerData)?
----@field noCallback fun(data : advancedWorldMap.widget.notes.data.markerData)?
----@field removeCallback fun(data : advancedWorldMap.widget.notes.data.markerData)?
+---@field data advancedWorldMap.widget.notes.data.markerData|advancedWorldMap.widget.notes.data.doorMarkerData?
+---@field entranceData advancedWorldMap.dynamicDataHandler.entranceData?
+---@field markerColor any?
+---@field yesCallback fun(data : advancedWorldMap.widget.notes.data.markerData|advancedWorldMap.widget.notes.data.doorMarkerData)?
+---@field noCallback fun(data : advancedWorldMap.widget.notes.data.markerData|advancedWorldMap.widget.notes.data.doorMarkerData)?
+---@field removeCallback fun(data : advancedWorldMap.widget.notes.data.markerData|advancedWorldMap.widget.notes.data.doorMarkerData)?
 
 
 ---@param params advancedWorldMap.widget.notes.editorMenu.params
@@ -69,11 +72,23 @@ function this.create(params)
     ---@class advancedWorldMap.widget.notes.editorMenu.params
     params = params
 
+    local isDoorData = params.entranceData ~= nil
+    if isDoorData then
+        params.entranceData = params.entranceData or {}
+    end
+
     params.data = params.data and tableLib.copy(params.data) or {}
 
     params.data.plName = params.data.plName or types.NPC.record(plRef.recordId).name or ""
-    params.data.size = params.data.size or 2
-    params.data.icon = params.data.icon or commonData.widgetIconsDir.."default/featherico.png"
+    if not isDoorData then
+        params.data.size = params.data.size or 2
+        params.data.icon = params.data.icon or commonData.widgetIconsDir.."default/featherico.png"
+    else
+        params.data.dHash = params.entranceData.dHash
+        params.data.pos = params.entranceData.pos
+        params.data.dCellId = params.entranceData.cId
+        params.data.cellId = not params.entranceData.isEx and params.entranceData.cId or commonData.exteriorMapId
+    end
 
     local screenSize = uiUtils.getScaledScreenSize()
 
@@ -110,7 +125,11 @@ function this.create(params)
 
     local yesCallback = function ()
         if params.yesCallback then params.yesCallback(params.data) end
-        widgetData.saveData()
+        if isDoorData then
+            widgetData.saveDoorData(params.data.dHash) ---@diagnostic disable-line: param-type-mismatch
+        else
+            widgetData.saveData()
+        end
         meta:close()
     end
 
@@ -121,7 +140,11 @@ function this.create(params)
 
     local removeCallback = function ()
         if params.removeCallback then params.removeCallback(params.data) end
-        widgetData.saveData()
+        if isDoorData then
+            widgetData.saveDoorData(params.data.dHash)
+        else
+            widgetData.saveData()
+        end
         meta:close()
     end
 
@@ -180,9 +203,9 @@ function this.create(params)
             {
                 type = ui.TYPE.Text,
                 props = uiUtils.props{
-                    text = params.data.plName..":",
+                    text = isDoorData and (params.entranceData.name or "") or params.data.plName..":",
                     textColor = config.data.ui.defaultColor,
-                    textSize = config.data.ui.fontSize * 1.5,
+                    textSize = math.floor(config.data.ui.fontSize * 1.4),
                     anchor = util.vector2(0, 0.5),
                     relativePosition = util.vector2(0, 0.5),
                     position = util.vector2(4, 0),
@@ -267,7 +290,8 @@ function this.create(params)
 
 
     local nameColor = params.data and params.data.nameColorId and
-        widgetData.colors[params.data.nameColorId] or config.data.ui.defaultColor
+        widgetData.colors[params.data.nameColorId] or isDoorData and params.markerColor or config.data.ui.defaultColor
+    local nameMarkAlpha = isDoorData and params.data.nameColorId == nil and 0.5 or 0
 
     local nameEditLayout
 
@@ -281,6 +305,41 @@ function this.create(params)
         meta:update()
     end
 
+    local nameColorEvents = {
+        mousePress = async:callback(function(e, layout)
+            if e.button ~= 1 then return end
+            nameEditLayout.userData.pressed = true
+        end),
+
+        mouseRelease = async:callback(function(e, layout)
+            if e.button ~= 1 then return end
+
+            if nameEditLayout.userData.pressed then
+                params.data.nameColorId = params.data.nameColorId or isDoorData and 0 or 1
+                params.data.nameColorId = params.data.nameColorId + 1
+                local colorId = params.data.nameColorId
+                if params.data.nameColorId > #widgetData.colors then
+                    if not isDoorData then
+                        params.data.nameColorId = 1
+                        colorId = 1
+                    else
+                        params.data.nameColorId = nil
+                        colorId = 0
+                    end
+                end
+
+                nameEditLayout.content[1].content[1].props.color = widgetData.colors[colorId] or
+                    isDoorData and params.markerColor or config.data.ui.defaultColor
+                nameEditLayout.content[1].content[2].props.alpha = widgetData.colors[colorId] and 0 or 0.5
+                nameEditLayout.content[1].content[3].props.alpha = widgetData.colors[colorId] and 0 or 0.5
+
+                meta:update()
+            end
+
+            nameEditLayout.userData.pressed = false
+        end),
+    }
+
     nameEditLayout = {
         type = ui.TYPE.Flex,
         props = uiUtils.props{
@@ -289,11 +348,12 @@ function this.create(params)
             arrange = ui.ALIGNMENT.Center,
             align = ui.ALIGNMENT.Center,
         },
+        userData = {},
         content = ui.content{
             {
                 type = ui.TYPE.Widget,
                 props = uiUtils.props{
-                    size = util.vector2(params.fontSize * 1.75, params.fontSize* 1.25),
+                    size = util.vector2(math.floor(params.fontSize * 1.75 / 2) * 2, math.floor(params.fontSize * 1.25 / 2) * 2),
                     anchor = util.vector2(0.5, 0.5),
                 },
                 content = ui.content{
@@ -305,29 +365,28 @@ function this.create(params)
                             color = nameColor,
                         },
                         userData = {},
-                        events = {
-                            mousePress = async:callback(function(e, layout)
-                                if e.button ~= 1 then return end
-                                layout.userData.pressed = true
-                            end),
-
-                            mouseRelease = async:callback(function(e, layout)
-                                if e.button ~= 1 then return end
-
-                                if layout.userData.pressed then
-                                    params.data.nameColorId = params.data.nameColorId or 1
-                                    params.data.nameColorId = params.data.nameColorId + 1
-                                    if params.data.nameColorId > #widgetData.colors then params.data.nameColorId = 1 end
-
-                                    nameEditLayout.content[1].content[1].props.color = widgetData.colors[params.data.nameColorId] or
-                                        config.data.ui.defaultColor
-
-                                    meta:update()
-                                end
-
-                                layout.userData.pressed = false
-                            end),
-                        }
+                        events = nameColorEvents,
+                    },
+                    {
+                        type = ui.TYPE.Image,
+                        props = uiUtils.props{
+                            resource = uiUtils.whiteTexture,
+                            relativeSize = util.vector2(0.5, 0.5),
+                            color = util.color.rgb(0, 0, 0),
+                            alpha = nameMarkAlpha,
+                        },
+                        events = nameColorEvents,
+                    },
+                    {
+                        type = ui.TYPE.Image,
+                        props = uiUtils.props{
+                            resource = uiUtils.whiteTexture,
+                            relativeSize = util.vector2(0.5, 0.5),
+                            relativePosition = util.vector2(0.5, 0.5),
+                            color = util.color.rgb(0, 0, 0),
+                            alpha = nameMarkAlpha,
+                        },
+                        events = nameColorEvents,
                     },
                     borders()
                 }
@@ -341,11 +400,11 @@ function this.create(params)
                     {
                         type = ui.TYPE.TextEdit,
                         props = uiUtils.props{
-                            text = params.data.name or "",
+                            text = params.data.name or isDoorData and params.entranceData.name or "",
                             anchor = util.vector2(0, 0),
                             size = util.vector2(params.size.x - screenSize.x * 0.075, config.data.ui.fontSize * 1.25),
                             textAlignH = ui.ALIGNMENT.Center,
-                            textSize = config.data.ui.fontSize * 1.25,
+                            textSize = math.floor(config.data.ui.fontSize * 1.1),
                             textColor = config.data.ui.defaultColor,
                         },
                         events = {
@@ -364,6 +423,7 @@ function this.create(params)
                 props = uiUtils.props{
                     size = util.vector2(params.fontSize * 1.75, params.fontSize * 1.25),
                     anchor = util.vector2(0.5, 0.5),
+                    visible = not isDoorData
                 },
                 content = ui.content{
                     {
@@ -430,6 +490,7 @@ function this.create(params)
             lastIcon.content:add(firstEl)
         end
         lastIcon.content[1].props.color = util.color.rgb(1, 1, 1)
+        lastIcon.content[1].props.alpha = 1
         lastIcon.userData.selected = false
     end
 
@@ -437,6 +498,12 @@ function this.create(params)
     ---@type string[]
     local icons = {}
     local iconEndIndexes = {}
+    local iconPathToReset = "iconPathToReset"
+    if isDoorData then
+        iconPathToReset = params.entranceData.isDLEx and doorTextures.iconPaths[commonData.doorTypeId.exitDoor] or
+            doorTextures.iconPaths[params.entranceData.tp or -1] or doorTextures.iconPaths[commonData.doorTypeId.regularDoor]
+        table.insert(icons, iconPathToReset)
+    end
     for line in dirFile:lines() do
         local hasIcon = false
         pcall(function ()
@@ -503,6 +570,7 @@ function this.create(params)
                         anchor = util.vector2(0.5, 0.5),
                         size = util.vector2(params.fontSize, params.fontSize) * 1.25,
                         resource = ui.texture{ path = path },
+                        alpha = 1,
                     },
                 }
             },
@@ -510,6 +578,9 @@ function this.create(params)
                 selected = isSelected,
                 select = function (layout)
                     params.data.icon = path
+                    if isDoorData and path == iconPathToReset then
+                        params.data.icon = nil
+                    end
 
                     if lastIcon ~= layout then
                         clearLastIconParams()
@@ -517,15 +588,29 @@ function this.create(params)
                             layout.content:add(border)
                         end
 
-                        layout.content[1].props.color = widgetData.colors[params.data.colorId or 1] or config.data.ui.defaultColor
+                        layout.content[1].props.color = widgetData.colors[params.data.colorId or 1] or
+                            isDoorData and params.markerColor or config.data.ui.defaultColor
+                        layout.content[1].props.alpha = isDoorData and params.data.colorId == nil and 0.5 or 1
 
                         lastIcon = layout
                     else
-                        params.data.colorId = params.data.colorId or 1
+                        params.data.colorId = params.data.colorId or isDoorData and 0 or 1
                         params.data.colorId = params.data.colorId + 1
-                        if params.data.colorId > #widgetData.colors then params.data.colorId = 1 end
 
-                        layout.content[1].props.color = widgetData.colors[params.data.colorId] or config.data.ui.defaultColor
+                        local colorId = params.data.colorId
+                        if params.data.colorId > #widgetData.colors then
+                            if not isDoorData then
+                                params.data.colorId = 1
+                                colorId = 1
+                            else
+                                params.data.colorId = nil
+                                colorId = 0
+                            end
+                        end
+
+                        layout.content[1].props.color = widgetData.colors[colorId] or
+                            isDoorData and params.markerColor or config.data.ui.defaultColor
+                        layout.content[1].props.alpha = widgetData.colors[colorId] and 1 or 0.5
                     end
                     layout.userData.selected = true
 
@@ -552,7 +637,9 @@ function this.create(params)
         if isSelected then
             clearLastIconParams()
             lastIcon = horizontalFlex.content[#horizontalFlex.content]
-            lastIcon.content[1].props.color = widgetData.colors[params.data.colorId or 1] or config.data.ui.defaultColor
+            lastIcon.content[1].props.color = widgetData.colors[params.data.colorId] or
+                isDoorData and params.markerColor or config.data.ui.defaultColor
+            lastIcon.content[1].props.alpha = isDoorData and params.data.colorId == nil and 0.5 or 1
             for _, border in pairs({borders()}) do
                 lastIcon.content:add(border)
             end
@@ -766,7 +853,9 @@ function this.create(params)
             I.DijectKeyBindings.action.register(directionHotkeys[i], directionHotkeyFuncs[i])
         end
         I.DijectKeyBindings.keybind.register("C_A", clickOnSelected)
-        I.DijectKeyBindings.keybind.register("C_RightStick", changeSize)
+        if not isDoorData then
+            I.DijectKeyBindings.keybind.register("C_RightStick", changeSize)
+        end
     end
 
     local function unregisterBindsAlt()
@@ -820,7 +909,7 @@ function this.create(params)
         end
     end
 
-    checkBoxes = {
+    checkBoxes = isDoorData and {{}, {}, {}, {}} or {
         checkBox{
             updateFunc = meta.update,
             anchor = util.vector2(0.5, 0.5),
@@ -1035,7 +1124,7 @@ function this.create(params)
         activateFun = registerBindsAlt,
         deactivateFun = unregisterBindsAlt
     }
-    gamepadHotkeyInfoMenu.createNoteEdit(params.removeCallback ~= nil)
+    gamepadHotkeyInfoMenu.createNoteEdit(params.removeCallback ~= nil, isDoorData)
 
     if core.isWorldPaused() then
         local timer = async:newUnsavableSimulationTimer(0.1, function ()

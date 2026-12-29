@@ -14,6 +14,7 @@ local tooltip = require("scripts.advanced_world_map.ui.tooltip")
 local button = require("scripts.advanced_world_map.ui.button")
 local interval = require("scripts.advanced_world_map.ui.interval")
 local contextMenu = require("scripts.advanced_world_map.ui.contextMenuAlt")
+local markersModule = require("scripts.advanced_world_map.widgets.markers")
 
 local l10n = core.l10n(commonData.l10nKey)
 
@@ -125,19 +126,53 @@ local function onRightMouseMenu(e)
                         data = userData.noteData,
                         yesCallback = function (dt)
                             if dt.pos then
-                                widgetData.addMarkerData(dt, not isInZoomInMode)
-                                widgetMarker.create(dt, e.mapWidget, true)
+                                widgetData.addMarkerData(dt, not isInZoomInMode) ---@diagnostic disable-line: param-type-mismatch
+                                widgetMarker.create(dt, e.mapWidget, true) ---@diagnostic disable-line: param-type-mismatch
                                 widgetMenu.update()
                             end
                         end,
                         removeCallback = function (dt)
                             widgetData.removeMarkerDataAlt(dt)
-                            widgetMarker.remove(dt, true)
+                            widgetMarker.remove(dt, true) ---@diagnostic disable-line: param-type-mismatch
                             widgetMenu.update()
                         end
                     }
                     -- Close the context menu after pressing the button
                     -- This is necessary because it does not close automatically
+                    e.mapWidget:closeRightMouseMenu()
+                end
+            }
+        end
+
+        -- door marker editing
+        if userData and (userData.type == commonData.doorMarkerType) then
+            if not userData.dt then return end
+
+            btn = button{
+                updateFunc = e.mapWidget.update,
+                text = userData.noteData and l10n("EditDoorNote") or l10n("AddDoorNote"),
+                event = function (layout)
+                    editorMenu.create{
+                        data = userData.noteData,
+                        entranceData = userData.dt,
+                        markerColor = userData.defaultColor,
+                        yesCallback = function (dt)
+                            if dt.pos then
+                                if widgetData.addDoorMarkerData(dt) then ---@diagnostic disable-line: param-type-mismatch
+                                    markersModule.updateDoorNoteMarker(dt, dt.dHash) ---@diagnostic disable-line: param-type-mismatch
+                                    e.mapWidget:update()
+                                    widgetMenu.update()
+                                end
+                            end
+                        end,
+                        removeCallback = userData.noteData and function (dt)
+                            widgetData.removeMarkerDataAlt(dt)
+                            markersModule.updateDoorNoteMarker(nil, dt.dHash) ---@diagnostic disable-line: param-type-mismatch
+                            e.mapWidget:update()
+                            widgetMenu.update()
+                        end
+                    }
+
                     e.mapWidget:closeRightMouseMenu()
                 end
             }
@@ -156,8 +191,8 @@ local function onRightMouseMenu(e)
                     },
                     yesCallback = function (dt)
                         if dt.pos then
-                            widgetData.addMarkerData(dt, not isInZoomInMode)
-                            widgetMarker.create(dt, e.mapWidget, true)
+                            widgetData.addMarkerData(dt, not isInZoomInMode) ---@diagnostic disable-line: param-type-mismatch
+                            widgetMarker.create(dt, e.mapWidget, true) ---@diagnostic disable-line: param-type-mismatch
                             widgetMenu.update()
                         end
                     end,
@@ -176,8 +211,6 @@ end
 
 
 local function init()
-    local playerName = NPC.record(playerRef.recordId).name or ""
-
     ---@type AdvancedWorldMap.Event
     local events = AdvancedWorldMap.events
 
@@ -236,7 +269,14 @@ local function init()
         -- All door markers have cellId in their userData
         local userData = e.marker:getUserData()
         if not userData or userData.type ~= commonData.doorMarkerType or not userData.cellId then return end
-        if not widgetData.hasCellNotes(userData.cellId) then return end
+
+        local playerName = NPC.record(playerRef.recordId).name or ""
+
+        ---@type advancedWorldMap.dynamicDataHandler.entranceData?
+        local entranceData = userData.dt
+        local doorNoteData = entranceData and widgetData.getDoorData(entranceData.dHash)
+
+        if not widgetData.hasCellNotes(userData.cellId) and not doorNoteData then return end
 
         local layout = {
             type = ui.TYPE.Flex,
@@ -250,32 +290,54 @@ local function init()
 
         local cellId = userData.cellId
         local addedCount = 0
-        for _, mId, data in widgetData.getCellIterator(cellId) do
-            local cont = data.plName and ((not config.data.notes.markerVisibility.personal and data.plName == playerName) or
-                (not config.data.notes.markerVisibility.global and data.plName ~= playerName))
 
-            if not cont then
-                if addedCount >= 2 then
-                    layout.content:add{
-                        type = ui.TYPE.Text,
-                        props = uiUtils.props{
-                            text = "...",
-                            textColor = config.data.ui.defaultColor,
-                            textSize = config.data.ui.fontSize,
-                        }
+        ---@param data advancedWorldMap.widget.notes.data.markerData|advancedWorldMap.widget.notes.data.doorMarkerData
+        local function addToTooltip(data)
+            if data.plName and ((not config.data.notes.markerVisibility.personal and data.plName == playerName) or
+                    (not config.data.notes.markerVisibility.global and data.plName ~= playerName)) then
+                return
+            end
+
+            if addedCount >= 2 then
+                layout.content:add{
+                    type = ui.TYPE.Text,
+                    props = uiUtils.props{
+                        text = l10n("..."),
+                        textColor = config.data.ui.defaultColor,
+                        textSize = config.data.ui.fontSize,
                     }
-                    break
-                end
+                }
+                return true
+            end
 
-                local tooltipContLay = widgetMarker.getTooltipContentLayout(data, false, false)
-                if tooltipContLay then
-                    if addedCount ~= 0 then
-                        layout.content:add(interval(0, config.data.ui.fontSize / 3))
-                    end
-                    layout.content:add(tooltipContLay[1])
-
-                    addedCount = addedCount + 1
+            local tooltipContLay = widgetMarker.getTooltipContentLayout(data, false, false)
+            if tooltipContLay then
+                if addedCount ~= 0 then
+                    layout.content:add(interval(0, config.data.ui.fontSize / 3))
                 end
+                layout.content:add{
+                    type = ui.TYPE.Text,
+                    props = uiUtils.props{
+                        text = l10n("~"),
+                        textColor = config.data.ui.defaultColor,
+                        textSize = config.data.ui.fontSize,
+                    }
+                }
+                layout.content:add(tooltipContLay[1])
+
+                addedCount = addedCount + 1
+            end
+        end
+
+        if entranceData then
+            for _, data in ipairs(widgetData.getSortedDoorData(entranceData.dHash, playerName) or {}) do
+                addToTooltip(data)
+            end
+        end
+
+        for _, mId, data in widgetData.getCellIterator(cellId) do
+            if addToTooltip(data) then
+                break
             end
         end
 

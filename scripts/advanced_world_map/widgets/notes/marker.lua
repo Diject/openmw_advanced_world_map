@@ -8,6 +8,8 @@ local uiUtils = require("scripts.advanced_world_map.ui.utils")
 
 local commonData = require("scripts.advanced_world_map.common")
 local config = require("scripts.advanced_world_map.config.config")
+local markersModule = require("scripts.advanced_world_map.widgets.markers")
+local stringLib = require("scripts.advanced_world_map.utils.string")
 
 local widgetData = require("scripts.advanced_world_map.widgets.notes.data")
 local widgetEditorMenu = require("scripts.advanced_world_map.widgets.notes.editorMenu")
@@ -30,7 +32,7 @@ function this.init(menu)
 end
 
 
----@param data advancedWorldMap.widget.notes.data.markerData
+---@param data advancedWorldMap.widget.notes.data.markerData|advancedWorldMap.widget.notes.data.doorMarkerData
 ---@param includeCellPos boolean? default=true
 ---@param insertLineBreaks boolean? default=true
 ---@return Content?
@@ -43,6 +45,11 @@ function this.getTooltipContentLayout(data, includeCellPos, insertLineBreaks)
             text = data.plName..": "..text
         end
 
+        if text == "" then return end
+
+        local fontSize = config.data.ui.fontSize
+        local width = util.clamp(stringLib.getMaxParagraphCharWidth(text) * fontSize, 0, uiUtils.getScaledScreenSize().x / 4)
+
         return {
             {
                 type = ui.TYPE.TextEdit,
@@ -54,7 +61,7 @@ function this.getTooltipContentLayout(data, includeCellPos, insertLineBreaks)
                     multiline = true,
                     wordWrap = true,
                     readOnly = true,
-                    size = util.vector2(uiUtils.getScaledScreenSize().x / 4, 0),
+                    size = util.vector2(width, 0),
                     textAlignH = ui.ALIGNMENT.Center,
                 }
             }
@@ -148,14 +155,14 @@ function this.create(data, mapWidget, update)
                     data = data,
                     yesCallback = function (dt)
                         if dt.pos then
-                            widgetData.addMarkerData(dt)
-                            this.create(dt, nil, true)
+                            widgetData.addMarkerData(dt) ---@diagnostic disable-line: param-type-mismatch
+                            this.create(dt, nil, true) ---@diagnostic disable-line: param-type-mismatch
                             widgetMenu.update()
                         end
                     end,
                     removeCallback = function (dt)
                         widgetData.removeMarkerDataAlt(dt)
-                        this.remove(dt, true)
+                        this.remove(dt, true) ---@diagnostic disable-line: param-type-mismatch
                         widgetMenu.update()
                     end
                 }
@@ -302,6 +309,8 @@ end
 
 ---@params menu AdvancedWorldMap.Menu.Map
 function this.recreate(menu)
+    local plName = playerRef.type.record(playerRef).name or ""
+
     for id, markerHandlers in pairs(this.activeMarkers) do
         if markerHandlers.imageH then
             markerHandlers.imageH:destroy()
@@ -315,11 +324,21 @@ function this.recreate(menu)
     end
 
     menu:iterateCachedMapWidgets(function (cellId, mapWidget)
+        local found = false
         for id, dt in pairs(widgetData.getCellData(cellId) or {}) do
             this.create(dt, mapWidget)
+            found = true
+        end
+        if found then
             mapWidget:updateMarkers()
         end
     end)
+
+    for dHash, data in pairs(widgetData.doors or {}) do
+        for pN, dDt in pairs(data) do
+            markersModule.updateDoorNoteMarker(dDt, dHash, plName)
+        end
+    end
 end
 
 

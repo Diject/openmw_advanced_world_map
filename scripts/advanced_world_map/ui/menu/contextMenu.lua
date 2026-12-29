@@ -11,6 +11,7 @@ local menuMode = require("scripts.advanced_world_map.ui.menuMode")
 local menuHandler = require("scripts.advanced_world_map.menuHandler")
 local hotkeyLayers = require("scripts.advanced_world_map.input.hotkeyLayers")
 local keysModule = require("scripts.advanced_world_map.input.keys")
+local tooltipModule = require("scripts.advanced_world_map.ui.tooltip")
 
 local templates = require("scripts.advanced_world_map.ui.templates")
 
@@ -71,6 +72,8 @@ function this.openMenu(mapWidget)
     if not menuMode.isMenuInteractive() then
         return
     end
+
+    tooltipModule.destroyLast()
 
     if eventSys.isContainsHandler(eventSys.EVENT["onRightMouseMenu"]) then
         local pos = mapWidget:getScreenPositionOfCursor()

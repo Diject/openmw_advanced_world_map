@@ -129,20 +129,14 @@ end
 
 
 function this.utf8_sub(s, start, len)
-    local i = 1
-    local byte_start, byte_end
-    for p, c in utf8.codes(s) do
-        if i == start then
-            byte_start = p
-        end
-        if i == start + len then
-            byte_end = p - 1
-            break
-        end
-        i = i + 1
+    local byte_start = utf8.offset(s, start) or 1
+    local byte_end
+    if len then
+        local next_pos = utf8.offset(s, start + len)
+        byte_end = next_pos and (next_pos - 1) or #s
+    else
+        byte_end = #s
     end
-    byte_start = byte_start or 1
-    byte_end = byte_end or #s
     return s:sub(byte_start, byte_end)
 end
 
@@ -261,6 +255,25 @@ end
 
 function this.hasEscapeCharacters(str)
     return str:find("([%%%^%$%(%)%.%[%]%*%+%-%?])") ~= nil
+end
+
+
+---@param text string
+function this.getMaxParagraphCharWidth(text)
+    if not text then return 0 end
+
+    local max = 0
+    local start = 1
+    local len
+    while (true) do
+        local nlIndex = text:find("\n", start, true)
+        max = math.max(max, this.length(string.sub(text, start, nlIndex)) - 1)
+
+        if not nlIndex then break end
+        start = nlIndex + 1
+    end
+
+    return max
 end
 
 

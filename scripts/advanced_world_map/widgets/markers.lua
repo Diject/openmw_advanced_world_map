@@ -21,6 +21,7 @@ local mapTextureHandler = require("scripts.advanced_world_map.mapTextureHandler"
 local discoveredLocs = require("scripts.advanced_world_map.discoveredLocations")
 local disabledDoors = require("scripts.advanced_world_map.disabledDoors")
 local doorTextures = require("scripts.advanced_world_map.ui.doorTextures")
+local noteData = require("scripts.advanced_world_map.widgets.notes.data")
 
 local config = require("scripts.advanced_world_map.config.configLib")
 
@@ -99,6 +100,11 @@ function this.updateDiscovered(newDiscovered)
                 elseif discoveredLocs.isDiscovered(userData.cellId) then
                     handler:setColor(userData.useWorldColor and (config.data.ui.worldDefaultAltColor or config.data.ui.worldDefaultColor) or
                         config.data.ui.markerDefaultColor)
+                end
+
+                if userData.customColor then
+                    userData.defaultColor = handler:getColor()
+                    handler:setColor(userData.customColor)
                 end
 
                 if userData.sPref and not addedSecondPrefixes[userData.sPref] then
@@ -182,6 +188,61 @@ function this.getIconPath(entranceData)
 
     local path = entranceData.tp and iconPaths[entranceData.tp] or iconPaths[commonData.doorTypeId.regularDoor]
     return path
+end
+
+
+---@param noteDt advancedWorldMap.widget.notes.data.doorMarkerData
+function this.updateDoorNoteMarker(noteDt, doorHash, plName)
+    doorHash = doorHash or noteDt.dHash
+    if not doorHash then return end
+
+    local markers = this.markersByDoorHash[doorHash]
+    if not markers then return end
+
+    plName = plName or playerRef.type.record(playerRef).name or ""
+    local personalNoteVisibility = config.data.notes.markerVisibility.personal
+    local globalNoteVisibility = config.data.notes.markerVisibility.global
+    local noteVisibility = noteDt and (personalNoteVisibility and noteDt.plName == plName or globalNoteVisibility and noteDt.plName ~= plName)
+
+    local tx, tCl, icTx, icC
+    if noteVisibility then
+        tx, tCl, icTx, icC = noteData.getDoorDataParams(noteDt)
+    end
+
+    for _, mrk in pairs(markers) do
+        local userData = mrk:getUserData() or {}
+
+        if userData.type == commonData.doorDescrMarkerType then
+            userData.noteData = noteDt
+            userData.customColor = tCl
+            userData.customIcon = icTx
+            userData.customIconColor = icC
+
+            local color = tCl or userData.defaultColor
+            local text = tx and " "..tx.." " or userData.defaultText
+
+            ---@diagnostic disable-next-line: missing-fields
+            mrk:updateParams{
+                text = text,
+                color = color,
+            }
+            mrk:restoreLayout()
+
+        elseif userData.type == commonData.doorMarkerType then
+            userData.noteData = noteDt
+            userData.customColor = icC
+
+            local color = icC or userData.defaultColor
+            local texture = icTx or userData.defaultTexture
+
+            ---@diagnostic disable-next-line: missing-fields
+            mrk:updateParams{
+                texture = texture,
+                color = color,
+            }
+            mrk:restoreLayout()
+        end
+    end
 end
 
 
@@ -481,6 +542,11 @@ local function createMarkers(widget, cellId, allowedCells, region)
     local entrances = mapDataHandler.entrances or {}
 
     -- constants
+
+    local plName = playerRef.type.record(playerRef).name or ""
+    local personalNoteVisibility = config.data.notes.markerVisibility.personal
+    local globalNoteVisibility = config.data.notes.markerVisibility.global
+    local noteVisibility = personalNoteVisibility or globalNoteVisibility
 
     local isExterior = cellId == nil
     local widgetZoom = widget.zoom
@@ -878,15 +944,36 @@ local function createMarkers(widget, cellId, allowedCells, region)
                     allowSearchFilter = true,
                     imageMarker = nil,
                     linkedImageMarkers = {},
+                    defaultText = text,
+                    isEx = isExterior,
                 }
                 userData.anchor = userData.anchor or entranceAnchors[1][1]
                 userData.offset = userData.offset or entranceAnchors[1][2]
+                userData.defaultColor = color
                 userData.offsetMul = offsMul
                 userData.useWorldColor = not widget.cellId and not hasLocalTexture and true or false
                 userData.textWidth = userData.textWidth or stringLib.length(dt.name) * 0.7
                 -- userData.textHeight = textHeight
                 userData.isTileDiscovered = isTileDiscovered
                 userData.isIsolated = isIsolated
+
+                if noteVisibility then
+                    local noteDt = noteData.getCurrentDoorData(dt.dHash, plName, personalNoteVisibility, true)
+                    if noteDt then
+                        userData.noteData = noteDt
+                        local tx, tCl, icTx, icC = noteData.getDoorDataParams(noteDt)
+                        text = tx and " "..tx.." " or text
+                        color = tCl or color
+                        userData.customColor = tCl
+                        userData.customIcon = icTx
+                        userData.customIconColor = icC
+                    else
+                        userData.noteData = nil
+                        userData.customIcon = nil
+                        userData.customIconColor = nil
+                        userData.customColor = nil
+                    end
+                end
 
                 -- create a new text marker with the specified parameters
                 ---@diagnostic disable-next-line: cast-local-type
@@ -1013,6 +1100,9 @@ local function createMarkers(widget, cellId, allowedCells, region)
                 end
             end
 
+            local texture = useDetailedIcons and (dt.isDLEx and detailedExitTexture or detailedDoorTextures[dt.tp or 0] or detailedDoorTexture) or
+                dt.isDLEx and mapMarker45Texture or mapMarkerTexture
+
             local userData = imageMarkerHandler and imageMarkerHandler:getUserData() or {
                 type = commonData.doorMarkerType,
                 dt = dt,
@@ -1025,7 +1115,9 @@ local function createMarkers(widget, cellId, allowedCells, region)
                 fullName = dt.fName,
                 sPref = doGroupToName and dt.ppN or nil,
                 isIsolated = isIsolated,
-                selectable = isIsolated or not doGroupToName
+                selectable = isIsolated or not doGroupToName,
+                defaultColor = color,
+                defaultTexture = texture
             }
 
             userData.useWorldColor = not widget.cellId and not hasLocalTexture and true or false
@@ -1033,11 +1125,36 @@ local function createMarkers(widget, cellId, allowedCells, region)
 
             local markerSize = isIsolated and isolatedImageMarkerSize or unisolatedImageMarkerSize
 
+            if noteVisibility then
+                local textMarkerUserData = textMarkerHandler and textMarkerHandler:getUserData()
+                if textMarkerUserData then
+                    if textMarkerUserData.noteData then
+                        userData.noteData = textMarkerUserData.noteData
+                        userData.customColor = userData.customIconColor
+                        texture = userData.customIcon or texture
+                        color = userData.customIconColor or color
+                    else
+                        userData.customColor = nil
+                        userData.noteData = nil
+                    end
+                else
+                    local noteDt = userData.noteData or noteData.getCurrentDoorData(dt.dHash, plName, globalNoteVisibility, true)
+                    if noteDt then
+                        userData.noteData = noteDt
+                        local tx, tCl, icTx, icC = noteData.getDoorDataParams(noteDt)
+                        color = icC or color
+                        texture = icTx or texture
+                        userData.customColor = icC or nil
+                    else
+                        userData.customColor = nil
+                    end
+                end
+            end
+
             ---@diagnostic disable-next-line: cast-local-type
             imageMarkerHandler = widget:createImageMarker{
                 id = imId,
-                texture = useDetailedIcons and (dt.isDLEx and detailedExitTexture or detailedDoorTextures[dt.tp or 0] or detailedDoorTexture) or
-                    dt.isDLEx and mapMarker45Texture or mapMarkerTexture,
+                texture = texture,
                 color = color,
                 useCache = true,
                 layerId = widget.LAYER.marker,
@@ -1441,6 +1558,7 @@ local function createMarkers(widget, cellId, allowedCells, region)
                     allowSearchFilter = true,
                     useWorldColor = not hasTexture,
                     selectable = true,
+                    isEx = isExterior,
                 }
             }
             temporaryMarkers[dt.name] = nil
@@ -1555,8 +1673,11 @@ local function createMarkers(widget, cellId, allowedCells, region)
     end
 
     for mId, m in pairs(temporaryMarkers) do
-        removeMarkerData(m._params)
-        m:destroy()
+        local userData = m:getUserData()
+        if userData and userData.isEx == isExterior then
+            removeMarkerData(m._params)
+            m:destroy()
+        end
     end
     temporaryMarkers = newTemporaryMarkers
 

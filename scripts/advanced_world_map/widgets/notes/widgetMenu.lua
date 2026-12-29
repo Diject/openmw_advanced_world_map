@@ -15,6 +15,10 @@ local uiUtils = require("scripts.advanced_world_map.ui.utils")
 local stringLib = require("scripts.advanced_world_map.utils.string")
 local tableLib = require("scripts.advanced_world_map.utils.table")
 
+local markersModule = require("scripts.advanced_world_map.widgets.markers")
+local mapDataHandler = require("scripts.advanced_world_map.mapDataHandler")
+local doorTextures = require("scripts.advanced_world_map.ui.doorTextures")
+
 local widgetData = require("scripts.advanced_world_map.widgets.notes.data")
 local editorMenu = require("scripts.advanced_world_map.widgets.notes.editorMenu")
 
@@ -39,16 +43,25 @@ this.lastListed = {}
 this.update = function () end
 
 
----@param dt advancedWorldMap.widget.notes.data.markerData
+---@param dt advancedWorldMap.widget.notes.data.markerData|advancedWorldMap.widget.notes.data.doorMarkerData
 local function removeNote(dt)
     widgetData.removeMarkerDataAlt(dt)
-    require("scripts.advanced_world_map.widgets.notes.marker").remove(dt, true)
+    if dt.dHash then
+        markersModule.updateDoorNoteMarker(nil, dt.dHash) ---@diagnostic disable-line: param-type-mismatch
+    else
+        require("scripts.advanced_world_map.widgets.notes.marker").remove(dt, true) ---@diagnostic disable-line: param-type-mismatch
+    end
 end
 
----@param dt advancedWorldMap.widget.notes.data.markerData
+---@param dt advancedWorldMap.widget.notes.data.markerData|advancedWorldMap.widget.notes.data.doorMarkerData
 local function addNote(dt)
-    widgetData.addMarkerData(dt)
-    require("scripts.advanced_world_map.widgets.notes.marker").create(dt, nil, true)
+    if dt.dHash then
+        widgetData.addDoorMarkerData(dt) ---@diagnostic disable-line: param-type-mismatch
+        markersModule.updateDoorNoteMarker(dt, dt.dHash) ---@diagnostic disable-line: param-type-mismatch
+    else
+        widgetData.addMarkerData(dt) ---@diagnostic disable-line: param-type-mismatch
+        require("scripts.advanced_world_map.widgets.notes.marker").create(dt, nil, true) ---@diagnostic disable-line: param-type-mismatch
+    end
 end
 
 
@@ -69,11 +82,11 @@ local function fill(menu, sb, filter, targetName)
     local listedNotes = {}
 
 
-    ---@param dt advancedWorldMap.widget.notes.data.markerData
+    ---@param dt advancedWorldMap.widget.notes.data.markerData|advancedWorldMap.widget.notes.data.doorMarkerData
     ---@param filterTags string?
     local function add(dt, filterTags)
 
-        local text = widgetData.getDataText(dt, false)
+        local text = widgetData.getDataText(dt, false, nil, true)
 
         if filter and filter ~= "" then
             local textLower = (filterTags or "")..stringLib.utf8_lower(text)
@@ -81,6 +94,46 @@ local function fill(menu, sb, filter, targetName)
         end
 
         table.insert(listedNotes, dt)
+
+        local entranceData
+        if dt.dHash and mapDataHandler.isInitialized() then
+            local cellEntrances = mapDataHandler.entrances[dt.dCellId or ""]
+            if cellEntrances then
+                for _, eDt in pairs(cellEntrances) do
+                    if eDt.dHash == dt.dHash then
+                        entranceData = eDt
+                        break
+                    end
+                end
+            end
+        end
+
+        local function createEditor()
+            editorMenu.create{
+                data = dt,
+                entranceData = entranceData,
+                yesCallback = function (dt)
+                    if dt.pos then
+                        addNote(dt)
+                        if dt.dHash then
+                            menu.mapWidget:update()
+                        else
+                            menu.mapWidget:updateMarkers()
+                        end
+                        fill(menu, sb, filter)
+                    end
+                end,
+                removeCallback = function (dt)
+                    removeNote(dt)
+                    if dt.dHash then
+                        menu.mapWidget:update()
+                    else
+                        menu.mapWidget:updateMarkers()
+                    end
+                    fill(menu, sb, filter)
+                end
+            }
+        end
 
         local textHeight = uiUtils.getTextHeight(text, config.data.ui.fontSize, sbSize.x, config.data.ui.textHeightMul, 1)
 
@@ -117,7 +170,8 @@ local function fill(menu, sb, filter, targetName)
                 {
                     type = ui.TYPE.Image,
                     props = uiUtils.props{
-                        resource = dt.icon and vfs.fileExists(dt.icon) and ui.texture{ path = dt.icon } or defaultMarkerTexture,
+                        resource = dt.dHash and doorTextures.detailedDoorTexture or
+                            dt.icon and vfs.fileExists(dt.icon) and ui.texture{ path = dt.icon } or defaultMarkerTexture,
                         size = util.vector2(config.data.ui.fontSize, config.data.ui.fontSize),
                         anchor = util.vector2(0, 0.5),
                         position = util.vector2(config.data.ui.fontSize / 2, 0),
@@ -143,21 +197,7 @@ local function fill(menu, sb, filter, targetName)
                             if e.button ~= 1 then return end
 
                             if sb.lastMovedDistance < 20 then
-                                editorMenu.create{
-                                    data = dt,
-                                    yesCallback = function (dt)
-                                        if dt.pos then
-                                            addNote(dt)
-                                            menu.mapWidget:updateMarkers()
-                                            fill(menu, sb, filter)
-                                        end
-                                    end,
-                                    removeCallback = function (dt)
-                                        removeNote(dt)
-                                        menu.mapWidget:updateMarkers()
-                                        fill(menu, sb, filter)
-                                    end
-                                }
+                                createEditor()
                             end
                         end),
                     },
@@ -258,21 +298,7 @@ local function fill(menu, sb, filter, targetName)
                                     menu.mapWidget:updateMarkers()
 
                                 elseif e.button == 3 then
-                                    editorMenu.create{
-                                        data = dt,
-                                        yesCallback = function (dt)
-                                            if dt.pos then
-                                                addNote(dt)
-                                                menu.mapWidget:updateMarkers()
-                                                fill(menu, sb, filter)
-                                            end
-                                        end,
-                                        removeCallback = function (dt)
-                                            removeNote(dt)
-                                            menu.mapWidget:updateMarkers()
-                                            fill(menu, sb, filter)
-                                        end
-                                    }
+                                    createEditor()
                                 end
 
                                 menu:update()
@@ -310,6 +336,9 @@ local function fill(menu, sb, filter, targetName)
                 isEx = true
             else
                 tags = tags..":local:"
+            end
+            if dt.dHash then
+                tags = tags..":door:"
             end
 
             table.insert(noteData, {dt, tags, isEx, commonData.distance2D(isEx and playerExPos or playerRef.position, dt.pos)})
@@ -527,6 +556,7 @@ function  this.create(menu, content)
                         menu.mapWidget:updateMarkers()
                     end
                     widgetData.saveData()
+                    widgetData.saveDoorData()
                     fill(menu, scrollBoxMeta, textFilter, targetName)
                     menu.mapWidget:updateMarkers()
                     menu:update()

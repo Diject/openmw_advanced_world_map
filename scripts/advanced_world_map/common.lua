@@ -50,6 +50,7 @@ this.noteEditorMenuId = "__NOTEEDITOR__"
 
 this.mapDataStorageName = "AdvancedWorldMap:mapDataStorage"
 this.notesStorageName = "AdvancedWorldMap:notes"
+this.doorNotesStorageName = "AdvancedWorldMap:doorNotes"
 
 this.messageLayer = "AdvWMap:Message"
 this.HUDLayer = "AdvWMap:HUD"
