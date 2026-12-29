@@ -184,6 +184,8 @@ function this.objectPositions(params)
     local objectCount = {}
     ---@type table<string, (table<string, {tp: string, name: string}>|boolean)?> by recordId
     local inventoryMap = {}
+    ---@type table<string, any>
+    local forbiddenRecords = {}
 
     local function removeSearchId(id, tpObj)
         objectNames[id] = nil
@@ -244,14 +246,15 @@ function this.objectPositions(params)
                 if not ref.enabled then return end
 
                 if inventoryFunc then
-                    -- local saveState = ref.saveState
+                    local saveState = ref.saveState
 
                     local inventory = inventoryFunc(ref)
-                    local isResolved = inventory:isResolved()
+                    local isForbidden = forbiddenRecords[ref.recordId]
 
-                    -- Skip searching in unresolved inventories until the related OpenMW issues are fixed
-                    if isResolved then
+                    -- Skip searching in non-organic containers
+                    if not isForbidden and (ref.type ~= Container or not ref.type.record(ref.recordId).isOrganic) then
 
+                        local isResolved = inventory:isResolved()
                         local objectItems = nil
                         if not isResolved then
                             objectItems = inventoryMap[ref.recordId]
@@ -283,11 +286,13 @@ function this.objectPositions(params)
                                 inventoryMap[ref.recordId] = false
                             end
                         end
+                    elseif not isForbidden then
+                        forbiddenRecords[ref.recordId] = true
                     end
 
-                    -- if saveState ~= ref.saveState then
-                    --     ref:setSaveState(saveState)
-                    -- end
+                    if saveState ~= ref.saveState then
+                        ref:setSaveState(saveState)
+                    end
                 end
 
                 if not objectNames[ref.recordId] then return end
