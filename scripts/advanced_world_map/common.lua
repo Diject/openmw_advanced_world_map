@@ -189,6 +189,7 @@ this.doorIconsDir = "textures/icons/advanced_world_map/entrance/"
 this.searchWidgetIcon = "textures/icons/advanced_world_map/widget/searchIco.dds"
 this.searchWorldMarkerPath = "textures/icons/advanced_world_map/mapMarker1.png"
 this.noteMarkerPath = "textures/icons/advanced_world_map/featherIco.png"
+this.noteMarkerDisabledPath = "textures/icons/advanced_world_map/featherIcoCr.png"
 
 this.widgetIconsDir = "textures/icons/advanced_world_map/widget/"
 

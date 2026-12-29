@@ -25,11 +25,20 @@ local widgetMenu = require("scripts.advanced_world_map.widgets.notes.widgetMenu"
 
 
 local iconTexture = ui.texture{ path = commonData.noteMarkerPath }
+local iconDisabledMarkersTexture = ui.texture{ path = commonData.noteMarkerDisabledPath }
 
 
 ---@type AdvancedWorldMap.Interface
 local AdvancedWorldMap = I.AdvancedWorldMap
 
+
+-- Widget icon props. Create them in advance for convenient access
+local widgetIconProps = uiUtils.props{
+    resource = config.data.notes.markerVisibility.personal and iconTexture or iconDisabledMarkersTexture,
+    anchor = util.vector2(0.5, 0.5), -- All elements in the header should be centered
+    size = util.vector2(0, 0), -- Set later when creating the widget icon
+    color = config.data.ui.normalColor,
+}
 
 
 ---@param menu AdvancedWorldMap.Menu.Map
@@ -50,14 +59,13 @@ local function menuOpened(menu)
         }
     }
 
+    widgetIconProps.size = util.vector2(headerHeight - 3, headerHeight - 3)
+    widgetIconProps.resource = config.data.notes.markerVisibility.personal and iconTexture or iconDisabledMarkersTexture
+    widgetIconProps.color = config.data.ui.normalColor
+
     local iconLayout = {
         type = ui.TYPE.Image,
-        props = uiUtils.props{
-            resource = iconTexture,
-                anchor = util.vector2(0.5, 0.5), -- All elements in the header should be centered
-            size = util.vector2(headerHeight - 3, headerHeight - 3),
-            color = config.data.ui.normalColor,
-        },
+        props = widgetIconProps,
         events = {
             mouseMove = async:callback(function(e, layout)
                 tooltip.createOrMove(e, layout, tooltipContent, 1)
@@ -393,6 +401,7 @@ local function init()
             end,
             event = function (checked, layout)
                 config.setValue("notes.markerVisibility.personal", checked)
+                widgetIconProps.resource = checked and iconTexture or iconDisabledMarkersTexture
                 widgetMarker.recreate(e.menu)
             end
         }
