@@ -49,7 +49,7 @@ function this.centerOnNextMarker(params)
         if not m:getVisibility() or m:getAlpha() <= 0.01 then return end
 
         local userData = m:getUserData()
-        if not userData or not (m._layerId == mapWidget.LAYER.marker and userData.selectable ~= false and
+        if not userData or userData.selectable == false or not (m._layerId == mapWidget.LAYER.marker and
                 (m._params.tooltipContent or m._container.userData.events.mouseRelease) or userData.selectable == true or
                 (userData.type == commonData.doorMarkerType and userData.textMarker and userData.textMarker:getUserData().clustered ~= true)) then
             return

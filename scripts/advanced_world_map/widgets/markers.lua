@@ -161,6 +161,7 @@ local function updateDoorMarkerVisibility(marker, visible)
         userData.disabled = not visible
     elseif userData.type == commonData.doorMarkerType then
         marker:setAlpha(visible and (config.data.legend.alpha.entrance * 0.01) or (config.data.legend.alpha.entrance * 0.01 / 6))
+        userData.selectable = visible
     end
 end
 
