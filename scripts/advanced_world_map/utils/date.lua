@@ -26,7 +26,7 @@ local changedTimestamp = 0
 
 
 function this.requestTimeUpdate()
-    core.sendGlobalEvent("QGL:requestTimeUpdate", playerRef.object)
+    core.sendGlobalEvent("AdvWMap:requestTimeUpdate", playerRef.object)
 end
 
 

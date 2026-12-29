@@ -223,7 +223,7 @@ local function onInit()
     if core.API_REVISION >= 129 then
         localStorage.data[commonData.disableDialogueMarkersFieldId] = true
     end
-    core.sendGlobalEvent("AdvWMap:requestTimeUpdate", self.object)
+    dateLib.requestTimeUpdate()
     core.sendGlobalEvent("AdvWMap:initMapData", {plRef = self.object, options = {tryRebuild = true}})
 end
 
@@ -248,7 +248,7 @@ local function onLoad(data)
     end
     -- must be after localStorage init
     notesWidgetData.loadData()
-    core.sendGlobalEvent("AdvWMap:requestTimeUpdate", self.object)
+    dateLib.requestTimeUpdate()
 
     if (config.data.main.minimap.enabled and localStorage.data[commonData.inMinimapModeKeyId] == true or
             localStorage.data[commonData.pinnedStateFieldId]) and
@@ -965,7 +965,7 @@ return {
             if e.oldMode == "Loading" or e.oldMode == nil and e.newMode == nil and lastPlayerCellId ~= self.cell.id then
                 lastPlayerCellId = self.cell.id
 
-                core.sendGlobalEvent("AdvWMap:requestTimeUpdate", self.object)
+                dateLib.requestTimeUpdate()
                 addNearbyDoors()
                 discoverNearby()
 
