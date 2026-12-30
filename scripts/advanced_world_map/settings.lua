@@ -295,6 +295,11 @@ if configVersion < config.default.version then
             legendSettingStorage:set("legend.zoomToGroup", config.data.legend.zoomToGroup)
         end
     end
+    if configVersion < 32 then
+        if (mainSettingsSection:get("main.updateFrequency") or config.data.main.updateFrequency) == 30 then
+            mainSettingsSection:set("main.updateFrequency", config.data.main.updateFrequency)
+        end
+    end
 end
 
 

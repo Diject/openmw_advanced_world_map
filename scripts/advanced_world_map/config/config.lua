@@ -9,7 +9,7 @@ local this = {}
 
 ---@class questGuider.config
 this.default = {
-    version = 31,
+    version = 32,
     main = {
         menuKey = "M",
         menuKeyAlt = "C_RightShoulder + C_Back",
@@ -57,7 +57,7 @@ this.default = {
         },
         centerOnPlayer = true,
         discoveryRadius = 2048,
-        updateFrequency = 30,
+        updateFrequency = 60,
         firstInitMenu = true,
         fastClose = true, -- used only for initializing the pinned state
         clearCacheOnClose = true,
