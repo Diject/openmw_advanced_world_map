@@ -1300,8 +1300,8 @@ function this.create(params)
                 textColor = config.data.ui.defaultColor,
                 anchor = util.vector2(0.5, 0),
                 -- size = util.vector2(uiUtils.getScaledScreenSize().x / 5, 0),
-                multiline = true,
-                wordWrap = true,
+                -- multiline = true,
+                -- wordWrap = true,
                 textAlignH = ui.ALIGNMENT.Center,
                 textAlignV = ui.ALIGNMENT.Center,
                 -- readOnly = true,
@@ -1362,6 +1362,8 @@ function this.create(params)
                     pinBtnTooltipContent[1].props.size = util.vector2(uiUtils.getScaledScreenSize().x / 5, 0)
                     pinBtnTooltipContent[1].props.readOnly = true
                     pinBtnTooltipContent[1].props.text = l10n("MinimapFeatureInfo")
+                    pinBtnTooltipContent[1].props.multiline = true
+                    pinBtnTooltipContent[1].props.wordWrap = true
 
                     config.setValue("message.minimapFeatureInfoShown", 1)
                 end
@@ -1377,7 +1379,7 @@ function this.create(params)
 
             mouseMove = async:callback(function(e, layout)
                 meta.headerLayout.events.mouseMove(e, meta.headerLayout)
-                tooltip.createOrMove(e, layout, pinBtnTooltipContent)
+                tooltip.createOrMove(e, layout, pinBtnTooltipContent, 0.5)
             end),
 
             focusLoss = async:callback(function(e, layout)

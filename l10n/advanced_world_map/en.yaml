@@ -117,7 +117,7 @@ mapDataNotInitialized: "Map data is not available. You can report this issue on 
 charGenNotFinished: "You cannot open the map until character generation is complete."
 HoverToPreview: "(Hover to preview)"
 LastVisited: "Last visited: %s"
-PinUnpin: "Pin/Unpin"
+PinUnpin: "Pin / Overlay / Unpin"
 PersonalNotesCB: "Personal"
 GlobalNotesCB: "Global"
 ListAllCharactersNotes: "All characters' notes"
