@@ -65,7 +65,7 @@ this.active = nil
 function this.create(params)
     this.destroy()
     tooltip.destroyLast()
-    if GamepadControls and GamepadControls.isControllerMenusEnabled() then
+    if GamepadControls and GamepadControls.isControllerMenusEnabled and GamepadControls.isControllerMenusEnabled() then
         GamepadControls.setGamepadCursorActive(false)
     end
     if not params then params = {} end
@@ -801,7 +801,7 @@ function this.create(params)
     end
 
     local function clickOnSelected()
-        if GamepadControls and GamepadControls.isGamepadCursorActive() then return end
+        if GamepadControls and GamepadControls.isControllerMenusEnabled and GamepadControls.isGamepadCursorActive() then return end
         local i1, i2 = findSelectedIndex()
         if not i1 then return end
 
