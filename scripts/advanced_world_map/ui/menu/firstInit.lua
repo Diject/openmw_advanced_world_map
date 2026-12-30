@@ -795,6 +795,33 @@ eventSys.registerHandler(eventSys.EVENT.onLegendWidgetCreate, function (e)
     local content = e.content
     local menu = e.menu
 
+    local function addVPadding(elem, padding)
+        return {
+            type = ui.TYPE.Widget,
+            props = uiUtils.props{
+                size = util.vector2(
+                    e.size.x,
+                    (elem.props.textSize or elem.props.size and elem.props.size.y or config.data.ui.fontSize) * (padding or 1.5)
+                ),
+            },
+            content = ui.content{
+                elem
+            }
+        }
+    end
+
+    local setupLabel = {
+        type = ui.TYPE.Text,
+        props = uiUtils.props{
+            text = l10n("firstInitLegendLabel"),
+            textSize = config.data.ui.fontSize,
+            textColor = config.data.ui.defaultColor,
+            autoSize = true,
+            anchor = util.vector2(0, 0.5),
+            position = util.vector2(4, config.data.ui.fontSize * 0.75),
+        },
+    }
+
     local setupBtn = button{
         updateFunc = menu.update,
         textSize = config.data.ui.fontSize * 0.9,
@@ -815,6 +842,7 @@ eventSys.registerHandler(eventSys.EVENT.onLegendWidgetCreate, function (e)
         },
         content = ui.content{
             interval(0, config.data.ui.fontSize),
+            addVPadding(setupLabel),
             {
                 type = ui.TYPE.Flex,
                 props = uiUtils.props{
