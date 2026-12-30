@@ -953,28 +953,34 @@ local function createMarkers(widget, cellId, allowedCells, region)
                 userData.defaultColor = color
                 userData.offsetMul = offsMul
                 userData.useWorldColor = not widget.cellId and not hasLocalTexture and true or false
-                userData.textWidth = userData.textWidth or stringLib.length(dt.name) * 0.7
                 -- userData.textHeight = textHeight
                 userData.isTileDiscovered = isTileDiscovered
                 userData.isIsolated = isIsolated
 
+                local forcedTextWidth = nil
                 if noteVisibility then
-                    local noteDt = noteData.getCurrentDoorData(dt.dHash, plName, personalNoteVisibility, true)
+                    local noteDt = noteData.getCurrentDoorData(dt.dHash, plName, personalNoteVisibility, globalNoteVisibility)
                     if noteDt then
                         userData.noteData = noteDt
                         local tx, tCl, icTx, icC = noteData.getDoorDataParams(noteDt)
-                        text = tx and " "..tx.." " or text
+                        if tx then
+                            text = " "..tx.." "
+                            forcedTextWidth = stringLib.length(tx) * 0.7
+                        end
                         color = tCl or color
                         userData.customColor = tCl
                         userData.customIcon = icTx
                         userData.customIconColor = icC
-                    else
+                    elseif userData.noteData then
                         userData.noteData = nil
                         userData.customIcon = nil
                         userData.customIconColor = nil
                         userData.customColor = nil
+                        userData.textWidth = nil
                     end
                 end
+
+                userData.textWidth = forcedTextWidth or userData.textWidth or stringLib.length(dt.name) * 0.7
 
                 -- create a new text marker with the specified parameters
                 ---@diagnostic disable-next-line: cast-local-type
@@ -1139,7 +1145,7 @@ local function createMarkers(widget, cellId, allowedCells, region)
                         userData.noteData = nil
                     end
                 else
-                    local noteDt = userData.noteData or noteData.getCurrentDoorData(dt.dHash, plName, globalNoteVisibility, true)
+                    local noteDt = userData.noteData or noteData.getCurrentDoorData(dt.dHash, plName, personalNoteVisibility, globalNoteVisibility)
                     if noteDt then
                         userData.noteData = noteDt
                         local tx, tCl, icTx, icC = noteData.getDoorDataParams(noteDt)

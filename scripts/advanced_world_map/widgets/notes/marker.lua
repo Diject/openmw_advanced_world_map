@@ -41,6 +41,8 @@ function this.getTooltipContentLayout(data, includeCellPos, insertLineBreaks)
 
         local playerName = NPC.record(playerRef.recordId).name or ""
         local text = widgetData.getDataText(data, includeCellPos, insertLineBreaks)
+        if not text or text == "" then return end
+
         if data.plName ~= playerName then
             text = data.plName..": "..text
         end
