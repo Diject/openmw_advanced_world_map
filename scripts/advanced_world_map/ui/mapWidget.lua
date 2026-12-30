@@ -1668,10 +1668,13 @@ function mapWidgetMeta:placeGroundTextures(region, eRect, force)
                 placeInFog(self, self.cellId)
             end
 
-            self._localMapTexturesZoom = self.zoom
+            if next(self.cellStatics) then
+                self._localMapTexturesZoom = self.zoom
+            end
 
             return
         end
+        if self._requestForCellStaticsSent then return end
 
         local mapLayout = self:getMapLayout()
 
@@ -2592,7 +2595,8 @@ function mapWidgetMeta:setInActiveMode(active, overlay)
             local markerLay = self:getMarkerLayout()
 
             local mapLay
-            if self.cellId and not config.data.tileset.onlyDiscovered and not self.cellStatics then
+            if self.cellId and not config.data.tileset.onlyDiscovered and not self.cellStatics and
+                    not self._requestForCellStaticsSent then
                 mapLay = self:getMapLayout()
                 mapLay.props.alpha = config.data.legend.alpha.interiorMapOverlay * 0.01
             end
