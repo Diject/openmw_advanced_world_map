@@ -1646,6 +1646,8 @@ function mapWidgetMeta:placeGroundTextures(region, eRect, force)
     local cellTileFullHeight = self.mapInfo.pixelsPerCell * self.zoom
 
     if self.localCellInfo then
+        if self._localMapTexturesZoom == self.zoom then return end
+
         self:removeGroundTextures()
 
         if self.cellStatics then
@@ -1665,6 +1667,8 @@ function mapWidgetMeta:placeGroundTextures(region, eRect, force)
             if config.data.tileset.onlyDiscovered and not self.isInteriorFogCreated then
                 placeInFog(self, self.cellId)
             end
+
+            self._localMapTexturesZoom = self.zoom
 
             return
         end
@@ -1695,6 +1699,8 @@ function mapWidgetMeta:placeGroundTextures(region, eRect, force)
                     position = startingPos,
                 }
             }
+
+            self._localMapTexturesZoom = self.zoom
 
 
         -- Version 1 uses multiple textures for the cell
@@ -1734,6 +1740,8 @@ function mapWidgetMeta:placeGroundTextures(region, eRect, force)
                     end
                 end
             end
+
+            self._localMapTexturesZoom = self.zoom
         end
 
         if config.data.tileset.onlyDiscovered and not self.isInteriorFogCreated then
@@ -2362,6 +2370,26 @@ local function getDefaultLayerLayout()
 end
 
 
+local function applyLayerVisToDifferentMenu(menu, defaultLayout, layerId, visible)
+    if menu and menu.layout and menu.layout.userData then
+        local layerMap = menu.layout.userData.layerMap or {}
+
+        if layerMap[layerId] then
+            local layerLayout = menu.layout.content[1]
+            layerId = layerMap[layerId]
+
+            if visible then
+                layerLayout.content[layerId] = defaultLayout
+            else
+                layerLayout.content[layerId] = getDefaultLayerLayout()
+            end
+
+            return true
+        end
+    end
+end
+
+
 function mapWidgetMeta:setLayerVisibility(layerId, visible)
     local layout = self:getLayerLayout(layerId)
 
@@ -2369,26 +2397,15 @@ function mapWidgetMeta:setLayerVisibility(layerId, visible)
 
     layout.props.visible = visible
 
+    if applyLayerVisToDifferentMenu(this.playerMarkerMenu, layout, layerId, visible) then
+        return
+    end
+
+    if applyLayerVisToDifferentMenu(this.overlayMenu, layout, layerId, visible) then
+        return
+    end
+
     local layerLayout = self:getMapLayersLayout()
-
-    if this.playerMarkerMenu and this.playerMarkerMenu.layout and this.playerMarkerMenu.layout.userData then
-        local layerMap = this.playerMarkerMenu.layout.userData.layerMap or {}
-
-        if layerMap[layerId] then
-            layerLayout = this.playerMarkerMenu.layout.content[1]
-            layerId = layerMap[layerId]
-        end
-    end
-
-    if this.overlayMenu and this.overlayMenu.layout and this.overlayMenu.layout.userData then
-        local layerMap = this.overlayMenu.layout.userData.layerMap or {}
-
-        if layerMap[layerId] then
-            layerLayout = this.overlayMenu.layout.content[1]
-            layerId = layerMap[layerId]
-        end
-    end
-
     if visible then
         layerLayout.content[layerId] = layout
     else
@@ -2574,6 +2591,12 @@ function mapWidgetMeta:setInActiveMode(active, overlay)
             local labelLay = self:getLabelLayout()
             local markerLay = self:getMarkerLayout()
 
+            local mapLay
+            if self.cellId and not config.data.tileset.onlyDiscovered and not self.cellStatics then
+                mapLay = self:getMapLayout()
+                mapLay.props.alpha = config.data.legend.alpha.interiorMapOverlay * 0.01
+            end
+
             this.overlayMenu = ui.create{
                 type = ui.TYPE.Widget,
                 layer = commonData.HUDLayer,
@@ -2584,10 +2607,11 @@ function mapWidgetMeta:setInActiveMode(active, overlay)
                 events = self.layout.events,
                 userData = {
                     layerMap = {
-                        [self.LAYER.name] = 1,
-                        [self.LAYER.place] = 2,
-                        [self.LAYER.nonInteractive] = 3,
-                        [self.LAYER.marker] = 4,
+                        [self.LAYER.map] = 1,
+                        [self.LAYER.name] = 2,
+                        [self.LAYER.place] = 3,
+                        [self.LAYER.nonInteractive] = 4,
+                        [self.LAYER.marker] = 5,
                     }
                 },
                 content = ui.content {
@@ -2595,10 +2619,11 @@ function mapWidgetMeta:setInActiveMode(active, overlay)
                         type = ui.TYPE.Widget,
                         props = mapLayerLayout.props,
                         content = ui.content {
-                            nameLay,
-                            placeLay,
-                            labelLay,
-                            markerLay,
+                            mapLay and mapLay.props.visible ~= false and mapLay or getDefaultLayerLayout(),
+                            nameLay.props.visible ~= false and nameLay or getDefaultLayerLayout(),
+                            placeLay.props.visible ~= false and placeLay or getDefaultLayerLayout(),
+                            labelLay.props.visible ~= false and labelLay or getDefaultLayerLayout(),
+                            markerLay.props.visible ~= false and markerLay or getDefaultLayerLayout(),
                         }
                     },
                 }
@@ -2615,11 +2640,17 @@ function mapWidgetMeta:setInActiveMode(active, overlay)
         local playerLay = self:getPlayerLayout()
         local markerLay = self:getMarkerLayout()
 
-        mapLayerLayout.content[self.LAYER.name] = nameLay.props.visible and nameLay or getDefaultLayerLayout()
-        mapLayerLayout.content[self.LAYER.place] = placeLay.props.visible and placeLay or getDefaultLayerLayout()
-        mapLayerLayout.content[self.LAYER.nonInteractive] = labelLay.props.visible and labelLay or getDefaultLayerLayout()
-        mapLayerLayout.content[self.LAYER.player] = playerLay.props.visible and playerLay or getDefaultLayerLayout()
-        mapLayerLayout.content[self.LAYER.marker] = markerLay.props.visible and markerLay or getDefaultLayerLayout()
+        mapLayerLayout.content[self.LAYER.name] = nameLay.props.visible ~= false and nameLay or getDefaultLayerLayout()
+        mapLayerLayout.content[self.LAYER.place] = placeLay.props.visible ~= false and placeLay or getDefaultLayerLayout()
+        mapLayerLayout.content[self.LAYER.nonInteractive] = labelLay.props.visible ~= false and labelLay or getDefaultLayerLayout()
+        mapLayerLayout.content[self.LAYER.player] = playerLay.props.visible ~= false and playerLay or getDefaultLayerLayout()
+        mapLayerLayout.content[self.LAYER.marker] = markerLay.props.visible ~= false and markerLay or getDefaultLayerLayout()
+
+        if self.cellId then
+            local mapLay = self:getMapLayout()
+            mapLay.props.alpha = nil
+            mapLayerLayout.content[self.LAYER.map] = mapLay.props.visible ~= false and mapLay or getDefaultLayerLayout()
+        end
     end
 end
 

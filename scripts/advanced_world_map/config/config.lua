@@ -88,6 +88,7 @@ this.default = {
             entrance = 95,
             city = 75,
             transport = 80,
+            interiorMapOverlay = 20,
             background = 65, -- local
             backgroundAlt = nil, -- local
         },

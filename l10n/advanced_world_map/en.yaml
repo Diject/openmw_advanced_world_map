@@ -308,6 +308,8 @@ SettingLegendEntranceAlpha: "Entrance marker alpha"
 SettingLegendEntranceAlphaDescription: "The transparency level of entrance markers on the map. In percentage (0-100)."
 SettingLegendTransportAlpha: "Transport marker alpha"
 SettingLegendTransportAlphaDescription: "The transparency level of transport markers on the map. In percentage (0-100)."
+SettingLegendInteriorOverlayAlpha: "Overlay interior map alpha"
+SettingLegendInteriorOverlayAlphaDescription: "The transparency level of the interior map texture in the overlay map. In percentage (0-100)."
 
 NotesSettings: "Notes"
 SettingNotesMapFontSize: "Marker/font size"

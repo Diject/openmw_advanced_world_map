@@ -401,6 +401,7 @@ I.Settings.registerGroup{
         numberSetting{key = "legend.alpha.city", name = "SettingLegendCityAlpha", description = "SettingLegendCityAlphaDescription", default = config.default.legend.alpha.city, min = 0, max = 100},
         numberSetting{key = "legend.alpha.entrance", name = "SettingLegendEntranceAlpha", description = "SettingLegendEntranceAlphaDescription", default = config.default.legend.alpha.entrance, min = 0, max = 100},
         numberSetting{key = "legend.alpha.transport", name = "SettingLegendTransportAlpha", description = "SettingLegendTransportAlphaDescription", default = config.default.legend.alpha.transport, min = 0, max = 100},
+        numberSetting{key = "legend.alpha.interiorMapOverlay", name = "SettingLegendInteriorOverlayAlpha", description = "SettingLegendInteriorOverlayAlphaDescription", default = config.default.legend.alpha.interiorMapOverlay, min = 0, max = 100},
     },
 }
 
